@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Product | LazyWords (formerly IntelliType in the initial outline) |
-| Document revision | 0.58 |
+| Document revision | 0.61 |
 | Last updated | 2026-11-25 |
-| Status | v0.0.48 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
+| Status | v0.10.1 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
 | Target | Chrome and Opera/Opera GX desktop, Manifest V3 |
 | Source | Original user-provided extension outline |
 
@@ -423,7 +423,7 @@ Consult current official browser documentation when implementing compatibility, 
 3. Build incrementally; prioritize reliable insertion, editor compatibility, low latency, accuracy, local processing, and maintainable strict TypeScript. Avoid overengineering basic prediction.
 4. Keep the specification current whenever requirements, architecture, settings, compatibility, test outcomes, scope, or roadmap status change. Update revision, date, relevant tables, and changelog in the same change as implementation. Reference test evidence and known limitations.
 5. Maintain a functional build at milestones; do not stop at a scaffold or mock UI when asked to implement. Deliver an actually installable extension, tests, and instructions. Never claim unverified compatibility or completed tests.
-6. Preserve existing user work and review diffs. The user authorizes milestone commits once an actually working version has passed its relevant tests. All `0.MINOR.PATCH` versions are development builds, including the first usable autocomplete milestone targeted as `0.1.0`. Reserve `1.0.0` for the full working version after the complete release gates have passed. Synchronize package.json, package-lock.json and manifest.json and use concise versioned commit messages such as `v0.1.0 — development autocomplete milestone`. Increment minor for meaningful feature milestones and patch for fixes. Do not describe a scaffold or pre-1.0 build as the full release, include secrets or generated build output in Git, or publish to a browser store. Remote push is a separate operation; follow user authorization.
+6. Preserve existing user work and review diffs. The user authorizes milestone commits once an actually working version has passed its relevant tests. Development build versions use `0.PHASE.PATCH`, with `0.10.1` as the first numbered Phase 10 checkpoint. Reserve `1.0.0` for the full working version after the complete release gates have passed. Synchronize package.json, package-lock.json and manifest.json and use concise versioned commit messages such as `v0.10.0 — development autocomplete milestone`. Advance the middle number when the active phase advances. Start the last number at 1 for the first commit in a phase and increment it for each subsequent verified development commit. Do not describe a scaffold or pre-1.0 build as the full release, include secrets or generated build output in Git, or publish to a browser store. Remote push is a separate operation; follow user authorization.
 7. This document is a living WIP, not a promise of automatic background updates. Update it as project conversations and implementation proceed.
 
 ### Current development integration boundary (v0.0.47)
@@ -432,10 +432,15 @@ Exact authorized origins only, top frame only, no private browsing. The service 
 
 The standalone preview uses the same controller with simulated authorization. A separate disposable Edge profile verified the unmodified extension starts with no site access. A fixture-only manifest copy pregranted one synthetic local origin to exercise real worker registration, pause/resume, undo and disable. These checks do not validate the browser consent dialog, revocation or the target Chrome/Opera matrix. See docs/testing.md for remaining installation, native undo, framework, revocation and layout checks. No milestone commit is claimed before the relevant browser gates pass; pre-existing uncommitted work is preserved.
 
+When publishing is authorized, archive the preceding verified build in a separate GitHub history branch, using a sequential archive label and recording its actual build version and changes. The first proposed label is archive/v0.0.1 for build v0.0.48. Commit each verified, meaningful development change separately. Use the active version in the subject followed by what changed, for example v0.10.0 � add dictionary diagnostics. The last version component identifies the commit within its phase. Commit count follows the work, with no quota or cap per version.
+
 ## 18. Change log
 
 | Revision | Date | Summary |
 |---|---|---|
+| 0.61 | 2026-11-25 | Set v0.10.1 as the first numbered Phase 10 checkpoint and use the last version component as the commit sequence within each phase. |
+| 0.60 | 2026-11-25 | Clarified that each verified development change gets a descriptive commit under the active build version, with no commit quota. |
+| 0.59 | 2026-11-25 | Adopted phase-based development versioning and renamed the active Phase 10 build to v0.10.0. Documented the planned archive labels separately from build versions. |
 | 0.58 | 2026-11-25 | v0.0.48 extends Settings Statistics with live dictionary counts, deduplicated custom totals, build version and exact local dictionary lookup. The dictionary bundle loads only when Statistics or Predictions opens. 202 automated checks and the development build passed. |
 | 0.57 | 2026-11-25 | v0.0.47 preserves valid site registrations across worker wake, measures pending suggestions after resize, and separates browser fixtures onto an inactive desktop. Consolidated shared UI styles and the MIT license. Verified deterministic development packaging, icons, and a privacy notice. Added offline and scrolled textarea fixtures and removed duplicate ranking work. Live-site release gates remain open. |
 | 0.56 | 2026-11-25 | Made working autocomplete on Instagram, Google Docs and other authorized writing sites an explicit production release requirement. Added installed-browser acceptance checks. No compatibility claim yet. |

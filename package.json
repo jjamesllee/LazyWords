@@ -1,6 +1,6 @@
 {
   "name": "lazywords",
-  "version": "0.0.48",
+  "version": "0.10.1",
   "private": true,
   "type": "module",
   "engines": {
