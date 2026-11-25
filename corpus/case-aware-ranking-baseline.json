@@ -1,0 +1,220 @@
+{
+  "node": "v22.23.2",
+  "platform": "win32",
+  "cpu": "12th Gen Intel(R) Core(TM) i5-12500H",
+  "generalForms": 150000,
+  "allForms": 150345,
+  "benchmarkBundleBytes": 1710755,
+  "benchmarkBundleGzipBytes": 501154,
+  "importMs": 89.0186000000001,
+  "firstLookupMs": 6.639599999999973,
+  "heapDeltaAfterImportBytes": 13336720,
+  "heapDeltaAfterFirstLookupBytes": 12974232,
+  "warmLookupMs": {
+    "p50": 0.0049,
+    "p95": 0.0139,
+    "p99": 0.0223
+  },
+  "samples": 20000,
+  "quality": {
+    "existing-cue": {
+      "contextOff": {
+        "total": 4,
+        "top1": 2,
+        "top3": 2,
+        "missedFirstChoice": [
+          {
+            "context": [
+              "ate",
+              "an"
+            ],
+            "prefix": "app",
+            "expected": "apple",
+            "group": "existing-cue",
+            "choices": [
+              "application",
+              "apply",
+              "approach"
+            ],
+            "position": -1
+          },
+          {
+            "context": [
+              "results",
+              "were"
+            ],
+            "prefix": "con",
+            "expected": "consistent",
+            "group": "existing-cue",
+            "choices": [
+              "convection",
+              "conductivity",
+              "conservation"
+            ],
+            "position": -1
+          }
+        ]
+      },
+      "contextOn": {
+        "total": 4,
+        "top1": 4,
+        "top3": 4,
+        "missedFirstChoice": []
+      }
+    },
+    "unseen-phrase": {
+      "contextOff": {
+        "total": 8,
+        "top1": 5,
+        "top3": 6,
+        "missedFirstChoice": [
+          {
+            "context": [
+              "she",
+              "packed",
+              "an"
+            ],
+            "prefix": "app",
+            "expected": "apple",
+            "group": "unseen-phrase",
+            "choices": [
+              "application",
+              "apply",
+              "approach"
+            ],
+            "position": -1
+          },
+          {
+            "context": [
+              "i",
+              "feel"
+            ],
+            "prefix": "tha",
+            "expected": "thankful",
+            "group": "unseen-phrase",
+            "choices": [
+              "that",
+              "than",
+              "thank"
+            ],
+            "position": -1
+          },
+          {
+            "context": [
+              "fill",
+              "in",
+              "the"
+            ],
+            "prefix": "temp",
+            "expected": "template",
+            "group": "unseen-phrase",
+            "choices": [
+              "temperature",
+              "temperate",
+              "template"
+            ],
+            "position": 2
+          }
+        ]
+      },
+      "contextOn": {
+        "total": 8,
+        "top1": 5,
+        "top3": 6,
+        "missedFirstChoice": [
+          {
+            "context": [
+              "she",
+              "packed",
+              "an"
+            ],
+            "prefix": "app",
+            "expected": "apple",
+            "group": "unseen-phrase",
+            "choices": [
+              "application",
+              "apply",
+              "approach"
+            ],
+            "position": -1
+          },
+          {
+            "context": [
+              "i",
+              "feel"
+            ],
+            "prefix": "tha",
+            "expected": "thankful",
+            "group": "unseen-phrase",
+            "choices": [
+              "that",
+              "than",
+              "thank"
+            ],
+            "position": -1
+          },
+          {
+            "context": [
+              "fill",
+              "in",
+              "the"
+            ],
+            "prefix": "temp",
+            "expected": "template",
+            "group": "unseen-phrase",
+            "choices": [
+              "temperature",
+              "temperate",
+              "template"
+            ],
+            "position": 2
+          }
+        ]
+      }
+    }
+  },
+  "literaryHoldout": {
+    "corpusOff": {
+      "total": 300,
+      "top1": 70,
+      "top3": 103
+    },
+    "literaryOnly": {
+      "total": 300,
+      "top1": 93,
+      "top3": 143
+    },
+    "bigramsOnly": {
+      "total": 300,
+      "top1": 93,
+      "top3": 143
+    },
+    "corpusOn": {
+      "total": 300,
+      "top1": 98,
+      "top3": 143
+    }
+  },
+  "technicalHoldout": {
+    "corpusOff": {
+      "total": 180,
+      "top1": 52,
+      "top3": 80
+    },
+    "literaryOnly": {
+      "total": 180,
+      "top1": 54,
+      "top3": 83
+    },
+    "bigramsOnly": {
+      "total": 180,
+      "top1": 57,
+      "top3": 88
+    },
+    "corpusOn": {
+      "total": 180,
+      "top1": 57,
+      "top3": 88
+    }
+  }
+}

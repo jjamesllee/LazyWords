@@ -1,0 +1,822 @@
+[
+  {
+    "entity": "Q1332350",
+    "revision": 2498135327,
+    "pack": "mathematics",
+    "label": "multicollinearity",
+    "completion": "multicollinearity",
+    "relations": {
+      "P279": [
+        "Q105597651"
+      ],
+      "P361": [
+        "Q15898391"
+      ]
+    }
+  },
+  {
+    "entity": "Q5426803",
+    "revision": 2506962568,
+    "pack": "mathematics",
+    "label": "ergodicity",
+    "completion": "ergodicity",
+    "relations": {}
+  },
+  {
+    "entity": "Q1126412",
+    "revision": 2397483841,
+    "pack": "mathematics",
+    "label": "quasiconvex function",
+    "completion": null,
+    "relations": {
+      "P279": [
+        "Q5189500"
+      ]
+    }
+  },
+  {
+    "entity": "Q1227061",
+    "revision": 2541589358,
+    "pack": "mathematics",
+    "label": "diophantine approximation",
+    "completion": null,
+    "relations": {
+      "P361": [
+        "Q12479"
+      ]
+    }
+  },
+  {
+    "entity": "Q1952416",
+    "revision": 2526793566,
+    "pack": "mathematics",
+    "label": "multimodality",
+    "completion": "multimodality",
+    "relations": {
+      "P279": [
+        "Q1516917",
+        "Q937228"
+      ]
+    }
+  },
+  {
+    "entity": "Q3052356",
+    "revision": 2547533393,
+    "pack": "mathematics",
+    "label": "Bicomplex number",
+    "completion": null,
+    "relations": {
+      "P279": [
+        "Q837414"
+      ]
+    }
+  },
+  {
+    "entity": "Q331348",
+    "revision": 2552744168,
+    "pack": "mathematics",
+    "label": "overdetermined system",
+    "completion": null,
+    "relations": {
+      "P279": [
+        "Q735660"
+      ]
+    }
+  },
+  {
+    "entity": "Q543956",
+    "revision": 2407376880,
+    "pack": "mathematics",
+    "label": "monodromy",
+    "completion": "monodromy",
+    "relations": {}
+  },
+  {
+    "entity": "Q6086323",
+    "revision": 2573646593,
+    "pack": "mathematics",
+    "label": "Isospectral",
+    "completion": "isospectral",
+    "relations": {}
+  },
+  {
+    "entity": "Q840247",
+    "revision": 2515884466,
+    "pack": "mathematics",
+    "label": "hypergraph",
+    "completion": "hypergraph",
+    "relations": {
+      "P279": [
+        "Q134488202"
+      ]
+    }
+  },
+  {
+    "entity": "Q864475",
+    "revision": 2573103571,
+    "pack": "mathematics",
+    "label": "functor",
+    "completion": "functor",
+    "relations": {
+      "P279": [
+        "Q141066018"
+      ],
+      "P361": [
+        "Q217413"
+      ]
+    }
+  },
+  {
+    "entity": "Q575857",
+    "revision": 2541318880,
+    "pack": "mathematics",
+    "label": "antihomomorphism",
+    "completion": "antihomomorphism",
+    "relations": {
+      "P279": [
+        "Q11348",
+        "Q864475"
+      ]
+    }
+  },
+  {
+    "entity": "Q5958769",
+    "revision": 2361496926,
+    "pack": "mathematics",
+    "label": "hypertree",
+    "completion": "hypertree",
+    "relations": {
+      "P279": [
+        "Q840247"
+      ]
+    }
+  },
+  {
+    "entity": "Q7241077",
+    "revision": 2404827657,
+    "pack": "mathematics",
+    "label": "presheaf",
+    "completion": "presheaf",
+    "relations": {
+      "P279": [
+        "Q864475"
+      ]
+    }
+  },
+  {
+    "entity": "Q7248328",
+    "revision": 2570531022,
+    "pack": "mathematics",
+    "label": "profunctor",
+    "completion": "profunctor",
+    "relations": {
+      "P279": [
+        "Q864475"
+      ]
+    }
+  },
+  {
+    "entity": "Q7631142",
+    "revision": 2422387310,
+    "pack": "mathematics",
+    "label": "subfunctor",
+    "completion": "subfunctor",
+    "relations": {
+      "P279": [
+        "Q864475"
+      ]
+    }
+  },
+  {
+    "entity": "Q118574724",
+    "revision": 2533348526,
+    "pack": "mathematics",
+    "label": "pseudograph",
+    "completion": "pseudograph",
+    "relations": {
+      "P279": [
+        "Q840247"
+      ]
+    }
+  },
+  {
+    "entity": "Q5898254",
+    "revision": 2542248319,
+    "pack": "mathematics",
+    "label": "hyperedge",
+    "completion": "hyperedge",
+    "relations": {
+      "P279": [
+        "Q36161"
+      ],
+      "P361": [
+        "Q840247"
+      ]
+    }
+  },
+  {
+    "entity": "Q124131888",
+    "revision": 2300378262,
+    "pack": "mathematics",
+    "label": "sheafification",
+    "completion": "sheafification",
+    "relations": {
+      "P279": [
+        "Q864475"
+      ]
+    }
+  },
+  {
+    "entity": "Q126372275",
+    "revision": 2506250617,
+    "pack": "mathematics",
+    "label": "Anafunctor",
+    "completion": "anafunctor",
+    "relations": {
+      "P279": [
+        "Q864475"
+      ]
+    }
+  },
+  {
+    "entity": "Q2782134",
+    "revision": 2463993011,
+    "pack": "materials",
+    "label": "beneficiation",
+    "completion": "beneficiation",
+    "relations": {
+      "P279": [
+        "Q1995444"
+      ]
+    }
+  },
+  {
+    "entity": "Q2068127",
+    "revision": 2552156546,
+    "pack": "materials",
+    "label": "friction stir welding",
+    "completion": null,
+    "relations": {
+      "P279": [
+        "Q131172"
+      ]
+    }
+  },
+  {
+    "entity": "Q1022471",
+    "revision": 2556968870,
+    "pack": "materials",
+    "label": "stereolithography",
+    "completion": "stereolithography",
+    "relations": {
+      "P279": [
+        "Q229367"
+      ]
+    }
+  },
+  {
+    "entity": "Q1327527",
+    "revision": 2423623234,
+    "pack": "materials",
+    "label": "electropolishing",
+    "completion": "electropolishing",
+    "relations": {}
+  },
+  {
+    "entity": "Q1533542",
+    "revision": 2544485797,
+    "pack": "materials",
+    "label": "electrospinning",
+    "completion": "electrospinning",
+    "relations": {
+      "P279": [
+        "Q59172"
+      ]
+    }
+  },
+  {
+    "entity": "Q249417",
+    "revision": 2565454366,
+    "pack": "materials",
+    "label": "superplasticity",
+    "completion": "superplasticity",
+    "relations": {}
+  },
+  {
+    "entity": "Q2639556",
+    "revision": 2543042609,
+    "pack": "materials",
+    "label": "nanocomposite",
+    "completion": "nanocomposite",
+    "relations": {
+      "P279": [
+        "Q181790",
+        "Q967847"
+      ]
+    }
+  },
+  {
+    "entity": "Q428069",
+    "revision": 2542272606,
+    "pack": "materials",
+    "label": "intermetallic",
+    "completion": "intermetallic",
+    "relations": {
+      "P279": [
+        "Q11173"
+      ]
+    }
+  },
+  {
+    "entity": "Q497166",
+    "revision": 2509990057,
+    "pack": "materials",
+    "label": "metamaterial",
+    "completion": "metamaterial",
+    "relations": {
+      "P279": [
+        "Q181790",
+        "Q214609"
+      ]
+    }
+  },
+  {
+    "entity": "Q844613",
+    "revision": 2567651314,
+    "pack": "materials",
+    "label": "sintering",
+    "completion": "sintering",
+    "relations": {
+      "P279": [
+        "Q12819913",
+        "Q1363994",
+        "Q1408288",
+        "Q2071902"
+      ]
+    }
+  },
+  {
+    "entity": "Q917260",
+    "revision": 2561609389,
+    "pack": "materials",
+    "label": "passivation",
+    "completion": "passivation",
+    "relations": {
+      "P279": [
+        "Q17320256",
+        "Q2281940",
+        "Q54834134"
+      ]
+    }
+  },
+  {
+    "entity": "Q4084882",
+    "revision": 2350879785,
+    "pack": "materials",
+    "label": "beryllide",
+    "completion": "beryllide",
+    "relations": {
+      "P279": [
+        "Q428069"
+      ]
+    }
+  },
+  {
+    "entity": "Q7600125",
+    "revision": 2141190501,
+    "pack": "materials",
+    "label": "stannide",
+    "completion": "stannide",
+    "relations": {
+      "P279": [
+        "Q428069"
+      ]
+    }
+  },
+  {
+    "entity": "Q567502",
+    "revision": 2488794943,
+    "pack": "materials",
+    "label": "anodizing",
+    "completion": "anodizing",
+    "relations": {
+      "P279": [
+        "Q1408288",
+        "Q15991203",
+        "Q17947474",
+        "Q917260"
+      ]
+    }
+  },
+  {
+    "entity": "Q1807062",
+    "revision": 2299745941,
+    "pack": "materials",
+    "label": "sherardising",
+    "completion": "sherardising",
+    "relations": {
+      "P279": [
+        "Q1408288",
+        "Q15991203",
+        "Q17947474",
+        "Q412357",
+        "Q917260"
+      ]
+    }
+  },
+  {
+    "entity": "Q552456",
+    "revision": 2573494146,
+    "pack": "thermodynamics",
+    "label": "thermoelectric effect",
+    "completion": null,
+    "relations": {
+      "P279": [
+        "Q1293220",
+        "Q908691"
+      ]
+    }
+  },
+  {
+    "entity": "Q610090",
+    "revision": 2501063121,
+    "pack": "thermodynamics",
+    "label": "thermophoresis",
+    "completion": "thermophoresis",
+    "relations": {}
+  },
+  {
+    "entity": "Q663290",
+    "revision": 2529619700,
+    "pack": "thermodynamics",
+    "label": "exergy",
+    "completion": "exergy",
+    "relations": {
+      "P279": [
+        "Q107715"
+      ]
+    }
+  },
+  {
+    "entity": "Q899364",
+    "revision": 2476140605,
+    "pack": "thermodynamics",
+    "label": "magnetic refrigeration",
+    "completion": null,
+    "relations": {
+      "P279": [
+        "Q747713"
+      ]
+    }
+  },
+  {
+    "entity": "Q899784",
+    "revision": 2342844009,
+    "pack": "thermodynamics",
+    "label": "psychrometrics",
+    "completion": "psychrometrics",
+    "relations": {
+      "P361": [
+        "Q373065"
+      ]
+    }
+  },
+  {
+    "entity": "Q902806",
+    "revision": 2555129565,
+    "pack": "thermodynamics",
+    "label": "thermogravimetric analysis",
+    "completion": null,
+    "relations": {
+      "P279": [
+        "Q542419"
+      ],
+      "P361": [
+        "Q11473"
+      ]
+    }
+  },
+  {
+    "entity": "Q909337",
+    "revision": 2342736623,
+    "pack": "thermodynamics",
+    "label": "thermoacoustics",
+    "completion": "thermoacoustics",
+    "relations": {
+      "P279": [
+        "Q82811"
+      ]
+    }
+  },
+  {
+    "entity": "Q1376168",
+    "revision": 2543005439,
+    "pack": "computing",
+    "label": "memoization",
+    "completion": "memoization",
+    "relations": {
+      "P279": [
+        "Q1156793"
+      ]
+    }
+  },
+  {
+    "entity": "Q14524612",
+    "revision": 2445936663,
+    "pack": "computing",
+    "label": "rasterisation",
+    "completion": "rasterisation",
+    "relations": {
+      "P279": [
+        "Q176953",
+        "Q545981",
+        "Q65757353"
+      ]
+    }
+  },
+  {
+    "entity": "Q2554325",
+    "revision": 2515923375,
+    "pack": "computing",
+    "label": "lemmatisation",
+    "completion": "lemmatisation",
+    "relations": {
+      "P279": [
+        "Q2936505"
+      ]
+    }
+  },
+  {
+    "entity": "Q368988",
+    "revision": 2566480461,
+    "pack": "computing",
+    "label": "idempotence",
+    "completion": "idempotence",
+    "relations": {
+      "P279": [
+        "Q937228"
+      ]
+    }
+  },
+  {
+    "entity": "Q443749",
+    "revision": 2565048788,
+    "pack": "computing",
+    "label": "Deadlock",
+    "completion": "deadlock",
+    "relations": {}
+  },
+  {
+    "entity": "Q637416",
+    "revision": 2420036617,
+    "pack": "computing",
+    "label": "codebook",
+    "completion": "codebook",
+    "relations": {
+      "P279": [
+        "Q134081221",
+        "Q690265"
+      ]
+    }
+  },
+  {
+    "entity": "Q726378",
+    "revision": 2532787279,
+    "pack": "computing",
+    "label": "microkernel",
+    "completion": "microkernel",
+    "relations": {
+      "P279": [
+        "Q9662"
+      ]
+    }
+  },
+  {
+    "entity": "Q7644079",
+    "revision": 2574481188,
+    "pack": "computing",
+    "label": "superoptimization",
+    "completion": "superoptimization",
+    "relations": {}
+  },
+  {
+    "entity": "Q105130724",
+    "revision": 2491956672,
+    "pack": "computing",
+    "label": "codeword",
+    "completion": "codeword",
+    "relations": {
+      "P361": [
+        "Q637416"
+      ]
+    }
+  },
+  {
+    "entity": "Q17028254",
+    "revision": 2393400775,
+    "pack": "mechanical",
+    "label": "Hydroelasticity",
+    "completion": "hydroelasticity",
+    "relations": {}
+  },
+  {
+    "entity": "Q180165",
+    "revision": 2571466212,
+    "pack": "mechanical",
+    "label": "mechatronics",
+    "completion": "mechatronics",
+    "relations": {
+      "P279": [
+        "Q11016",
+        "Q113104535",
+        "Q12176496",
+        "Q21198",
+        "Q4917288"
+      ]
+    }
+  },
+  {
+    "entity": "Q193870",
+    "revision": 2574165934,
+    "pack": "mechanical",
+    "label": "tribology",
+    "completion": "tribology",
+    "relations": {
+      "P279": [
+        "Q101333",
+        "Q228736",
+        "Q413"
+      ],
+      "P361": [
+        "Q101333",
+        "Q228736",
+        "Q2329",
+        "Q413"
+      ]
+    }
+  },
+  {
+    "entity": "Q28458075",
+    "revision": 2329943474,
+    "pack": "mechanical",
+    "label": "bioinspiration",
+    "completion": "bioinspiration",
+    "relations": {
+      "P279": [
+        "Q1665984"
+      ]
+    }
+  },
+  {
+    "entity": "Q36382449",
+    "revision": 2554910020,
+    "pack": "mechanical",
+    "label": "flexure",
+    "completion": "flexure",
+    "relations": {
+      "P279": [
+        "Q13196193"
+      ]
+    }
+  },
+  {
+    "entity": "Q381448",
+    "revision": 2504694523,
+    "pack": "mechanical",
+    "label": "aeroelasticity",
+    "completion": "aeroelasticity",
+    "relations": {
+      "P279": [
+        "Q62932"
+      ]
+    }
+  },
+  {
+    "entity": "Q693104",
+    "revision": 2572527209,
+    "pack": "mechanical",
+    "label": "buckling",
+    "completion": "buckling",
+    "relations": {
+      "P279": [
+        "Q104418043",
+        "Q1121708",
+        "Q193514"
+      ]
+    }
+  },
+  {
+    "entity": "Q3870158",
+    "revision": 1775036241,
+    "pack": "mechanical",
+    "label": "nanomechatronics",
+    "completion": "nanomechatronics",
+    "relations": {
+      "P279": [
+        "Q180165"
+      ]
+    }
+  },
+  {
+    "entity": "Q864576",
+    "revision": 2567360244,
+    "pack": "mechanical",
+    "label": "biomechatronics",
+    "completion": "biomechatronics",
+    "relations": {
+      "P279": [
+        "Q180165",
+        "Q420"
+      ]
+    }
+  },
+  {
+    "entity": "Q55636192",
+    "revision": 2360102594,
+    "pack": "mechanical",
+    "label": "tribotronics",
+    "completion": "tribotronics",
+    "relations": {
+      "P279": [
+        "Q193870"
+      ]
+    }
+  },
+  {
+    "entity": "Q114023807",
+    "revision": 2505260162,
+    "pack": "mechanical",
+    "label": "tribotechnics",
+    "completion": "tribotechnics",
+    "relations": {
+      "P279": [
+        "Q193870"
+      ]
+    }
+  },
+  {
+    "entity": "Q134891362",
+    "revision": 2360594883,
+    "pack": "mechanical",
+    "label": "microtribology",
+    "completion": "microtribology",
+    "relations": {
+      "P279": [
+        "Q193870"
+      ]
+    }
+  },
+  {
+    "entity": "Q20098721",
+    "revision": 2515989358,
+    "pack": "mechanical",
+    "label": "tribochemistry",
+    "completion": "tribochemistry",
+    "relations": {
+      "P279": [
+        "Q193870",
+        "Q2329"
+      ]
+    }
+  },
+  {
+    "entity": "Q352552",
+    "revision": 2551430133,
+    "pack": "mechanical",
+    "label": "adaptronics",
+    "completion": "adaptronics",
+    "relations": {
+      "P361": [
+        "Q11023",
+        "Q180165",
+        "Q21198"
+      ]
+    }
+  },
+  {
+    "entity": "Q921406",
+    "revision": 2543044065,
+    "pack": "mechanical",
+    "label": "nanotribology",
+    "completion": "nanotribology",
+    "relations": {
+      "P361": [
+        "Q114049647",
+        "Q193870"
+      ]
+    }
+  },
+  {
+    "entity": "Q18657428",
+    "revision": 2515986838,
+    "pack": "mechanical",
+    "label": "biotribology",
+    "completion": "biotribology",
+    "relations": {
+      "P361": [
+        "Q1783143",
+        "Q193870"
+      ]
+    }
+  }
+]

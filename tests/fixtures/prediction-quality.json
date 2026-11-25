@@ -1,0 +1,14 @@
+[
+  {"context":["ate","an"],"prefix":"app","expected":"apple","group":"existing-cue"},
+  {"context":["submit","your"],"prefix":"app","expected":"application","group":"existing-cue"},
+  {"context":["results","were"],"prefix":"con","expected":"consistent","group":"existing-cue"},
+  {"context":["natural"],"prefix":"con","expected":"convection","group":"existing-cue"},
+  {"context":["she","packed","an"],"prefix":"app","expected":"apple","group":"unseen-phrase"},
+  {"context":["apply","for","the"],"prefix":"app","expected":"application","group":"unseen-phrase"},
+  {"context":["i","feel"],"prefix":"tha","expected":"thankful","group":"unseen-phrase"},
+  {"context":["the","kids","saw"],"prefix":"zeb","expected":"zebra","group":"unseen-phrase"},
+  {"context":["check","the","room"],"prefix":"temp","expected":"temperature","group":"unseen-phrase"},
+  {"context":["fill","in","the"],"prefix":"temp","expected":"template","group":"unseen-phrase"},
+  {"context":["the","onset","of"],"prefix":"thermophor","expected":"thermophoresis","group":"unseen-phrase"},
+  {"context":["we","used"],"prefix":"electropol","expected":"electropolishing","group":"unseen-phrase"}
+]

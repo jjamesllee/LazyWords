@@ -1,0 +1,14 @@
+{
+  "35": {
+    "single": 38897,
+    "hyphenated": 189,
+    "multiword": 360,
+    "excluded_rows": 5088
+  },
+  "50": {
+    "single": 70741,
+    "hyphenated": 1394,
+    "multiword": 4090,
+    "excluded_rows": 18068
+  }
+}

@@ -1,0 +1,114 @@
+import { readFile } from 'node:fs/promises';
+import { build } from 'vite';
+import { gzipSync } from 'node:zlib';
+import { cpus } from 'node:os';
+
+if (!globalThis.gc) throw new Error('Run with node --expose-gc scripts/benchmark-dictionary.mjs');
+
+const [result] = await build({
+  configFile: false,
+  logLevel: 'silent',
+  build: {
+    write: false,
+    target: 'node22',
+    lib: { entry: 'src/prediction/ranking.ts', formats: ['es'], fileName: 'ranking' },
+  },
+});
+const chunk = result.output.find(item => item.type === 'chunk');
+if (!chunk) throw new Error('Missing benchmark bundle');
+const moduleUrl = 'data:text/javascript;base64,' + Buffer.from(chunk.code).toString('base64');
+
+function heap() {
+  globalThis.gc();
+  return process.memoryUsage().heapUsed;
+}
+
+const before = heap();
+const start = performance.now();
+const { predictWords, vocabularySize } = await import(moduleUrl);
+const importMs = performance.now() - start;
+const imported = heap();
+const first = performance.now();
+predictWords('aardv');
+const firstLookupMs = performance.now() - first;
+const indexed = heap();
+
+const inputs = [
+  ['aardv', {}], ['the', {}], ['app', { context: ['ate', 'an'] }],
+  ['app', { context: ['submit', 'your'] }], ['con', { context: ['natural'] }],
+  ['therm', {}], ['therm', { technicalVocabulary: false }], ['zzzz', {}],
+];
+for (let i = 0; i < 1000; i++) predictWords(...inputs[i % inputs.length]);
+const samples = [];
+for (let i = 0; i < 20000; i++) {
+  const input = inputs[i % inputs.length];
+  const tick = performance.now();
+  predictWords(...input);
+  samples.push(performance.now() - tick);
+}
+samples.sort((a, b) => a - b);
+const percentile = fraction => Number(samples[Math.floor((samples.length - 1) * fraction)].toFixed(5));
+
+const cases = JSON.parse(await readFile(new URL('../tests/fixtures/prediction-quality.json', import.meta.url), 'utf8'));
+const quality = {};
+for (const group of new Set(cases.map(test => test.group))) {
+  quality[group] = {};
+  for (const contextAware of [false, true]) {
+    const results = cases.filter(test => test.group === group).map(test => {
+      const choices = predictWords(test.prefix, { context: test.context, contextAware }).map(item => item.word);
+      return { ...test, choices, position: choices.indexOf(test.expected) };
+    });
+    quality[group][contextAware ? 'contextOn' : 'contextOff'] = {
+      total: results.length,
+      top1: results.filter(test => test.position === 0).length,
+      top3: results.filter(test => test.position >= 0).length,
+      missedFirstChoice: results.filter(test => test.position !== 0),
+    };
+  }
+}
+
+const holdout = JSON.parse(await readFile(new URL('../tests/fixtures/literary-holdout.json', import.meta.url), 'utf8'));
+const technicalSample = JSON.parse(await readFile(new URL('../tests/fixtures/technical-holdout.json', import.meta.url), 'utf8'));
+function evaluateCorpus(cases) {
+  const result = {};
+  for (const [name, corpusContext, technicalContext, twoWordContext, measuredFrequency, everydayCorpus] of [
+    ["corpusOff", false, false, false, false, false], ["literaryOnly", true, false, false, false, false],
+    ["bigramsOnly", true, true, false, false, false], ["corpusOn", true, true, true, false, false],
+    ["measuredFrequency", true, true, true, true, false],
+    ["everydayCorpus", true, true, true, true, true],
+  ]) {
+    const positions = cases.map(test => predictWords(test.prefix, {
+      context: test.context, corpusContext, technicalContext, twoWordContext, measuredFrequency, everydayCorpus,
+    }).findIndex(choice => choice.word === test.expected));
+    result[name] = {
+      total: positions.length,
+      top1: positions.filter(position => position === 0).length,
+      top3: positions.filter(position => position >= 0).length,
+    };
+  }
+  return result;
+}
+const literaryHoldout = evaluateCorpus(holdout);
+const technicalHoldout = evaluateCorpus(technicalSample.cases);
+const everydaySample = JSON.parse(await readFile(new URL('../tests/fixtures/everyday-holdout.json', import.meta.url), 'utf8'));
+const everydayHoldout = evaluateCorpus(everydaySample);
+
+console.log(JSON.stringify({
+  node: process.version,
+  platform: process.platform,
+  cpu: cpus()[0]?.model,
+  generalForms: vocabularySize(false),
+  allForms: vocabularySize(),
+  benchmarkBundleBytes: Buffer.byteLength(chunk.code),
+  benchmarkBundleGzipBytes: gzipSync(chunk.code).length,
+  importMs,
+  firstLookupMs,
+  heapDeltaAfterImportBytes: imported - before,
+  heapDeltaAfterFirstLookupBytes: indexed - before,
+  warmLookupMs: { p50: percentile(.5), p95: percentile(.95), p99: percentile(.99) },
+  samples: samples.length,
+  quality,
+  literaryHoldout,
+  technicalHoldout,
+  everydayHoldout,
+}, null, 2));

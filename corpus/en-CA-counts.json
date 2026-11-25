@@ -1,0 +1,20 @@
+{
+  "60": {
+    "single": 88898,
+    "hyphenated": 2354,
+    "multiword": 8138,
+    "excluded_rows": 20559
+  },
+  "70": {
+    "single": 140483,
+    "hyphenated": 4126,
+    "multiword": 21454,
+    "excluded_rows": 25484
+  },
+  "80": {
+    "single": 214779,
+    "hyphenated": 4128,
+    "multiword": 21465,
+    "excluded_rows": 25693
+  }
+}

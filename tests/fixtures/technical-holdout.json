@@ -1,0 +1,1788 @@
+{
+  "sources": [
+    {
+      "url": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/lift-equation/",
+      "sha256": "5d70ae1c74cc98049c47a2e7ea971a7c2732291c69b2df073b739d9bab563a11",
+      "eligibleCases": 124
+    },
+    {
+      "url": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/drag-equation/",
+      "sha256": "25a42255bc15b097df012537b21435a7757415def30f3df4dd305cc9b96b1fac",
+      "eligibleCases": 277
+    },
+    {
+      "url": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/forces-in-a-climb/",
+      "sha256": "90855372a2f7b8f48a81623062281e1b762dd7b9708fd5c1f997ca36f7d7b222",
+      "eligibleCases": 214
+    }
+  ],
+  "cases": [
+    {
+      "context": [
+        "compressibility",
+        "is",
+        "very"
+      ],
+      "prefix": "com",
+      "expected": "complex",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "cl",
+        "times",
+        "the"
+      ],
+      "prefix": "den",
+      "expected": "density",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "equation",
+        "states",
+        "that"
+      ],
+      "prefix": "lif",
+      "expected": "lift",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "in",
+        "the"
+      ],
+      "prefix": "equ",
+      "expected": "equation",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "to",
+        "the",
+        "lift"
+      ],
+      "prefix": "coe",
+      "expected": "coefficient",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "which",
+        "the",
+        "air"
+      ],
+      "prefix": "flo",
+      "expected": "flows",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "s",
+        "viscosity",
+        "and"
+      ],
+      "prefix": "com",
+      "expected": "compressibility",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "into",
+        "a",
+        "single"
+      ],
+      "prefix": "equ",
+      "expected": "equation",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "conditions",
+        "shape",
+        "and"
+      ],
+      "prefix": "inc",
+      "expected": "inclination",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "in"
+      ],
+      "prefix": "man",
+      "expected": "many",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "this"
+      ],
+      "prefix": "all",
+      "expected": "allows",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "by",
+        "two",
+        "is"
+      ],
+      "prefix": "cal",
+      "expected": "called",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "to",
+        "deal",
+        "with"
+      ],
+      "prefix": "com",
+      "expected": "complex",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "velocity",
+        "v",
+        "squared"
+      ],
+      "prefix": "tim",
+      "expected": "times",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "deal",
+        "with",
+        "complex"
+      ],
+      "prefix": "dep",
+      "expected": "dependencies",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "inclination",
+        "of",
+        "the"
+      ],
+      "prefix": "obj",
+      "expected": "object",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "dependence",
+        "on",
+        "body"
+      ],
+      "prefix": "sha",
+      "expected": "shape",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "inclinations",
+        "aerodynamicists",
+        "can"
+      ],
+      "prefix": "det",
+      "expected": "determine",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "since",
+        "d",
+        "is"
+      ],
+      "prefix": "oft",
+      "expected": "often",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "in",
+        "general",
+        "this"
+      ],
+      "prefix": "par",
+      "expected": "parameter",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "value",
+        "of",
+        "cl"
+      ],
+      "prefix": "mat",
+      "expected": "mathematically",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "and",
+        "compressibility",
+        "is"
+      ],
+      "prefix": "ver",
+      "expected": "very",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "all",
+        "the",
+        "effects"
+      ],
+      "prefix": "sim",
+      "expected": "simple",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "lift",
+        "equation",
+        "states"
+      ],
+      "prefix": "tha",
+      "expected": "that",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "the",
+        "lift"
+      ],
+      "prefix": "equ",
+      "expected": "equation",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "rho",
+        "bf",
+        "rho"
+      ],
+      "prefix": "tim",
+      "expected": "times",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "but",
+        "in",
+        "general"
+      ],
+      "prefix": "thi",
+      "expected": "this",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "use",
+        "d",
+        "for"
+      ],
+      "prefix": "den",
+      "expected": "density",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "body",
+        "and",
+        "the"
+      ],
+      "prefix": "bod",
+      "expected": "body",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "collect",
+        "all",
+        "the"
+      ],
+      "prefix": "eff",
+      "expected": "effects",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "often",
+        "used",
+        "to"
+      ],
+      "prefix": "spe",
+      "expected": "specify",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "air",
+        "flows",
+        "the"
+      ],
+      "prefix": "sha",
+      "expected": "shape",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "times",
+        "the",
+        "wing"
+      ],
+      "prefix": "are",
+      "expected": "area",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "the",
+        "object",
+        "we"
+      ],
+      "prefix": "hav",
+      "expected": "have",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "in",
+        "general",
+        "the"
+      ],
+      "prefix": "dep",
+      "expected": "dependence",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "dynamic",
+        "pressure",
+        "and"
+      ],
+      "prefix": "app",
+      "expected": "appears",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "but",
+        "in"
+      ],
+      "prefix": "gen",
+      "expected": "general",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "bf",
+        "rho",
+        "times"
+      ],
+      "prefix": "hal",
+      "expected": "half",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "parameter",
+        "is",
+        "determined"
+      ],
+      "prefix": "exp",
+      "expected": "experimentally",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "to",
+        "characterize",
+        "the"
+      ],
+      "prefix": "dep",
+      "expected": "dependence",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "and",
+        "low",
+        "inclinations"
+      ],
+      "prefix": "aer",
+      "expected": "aerodynamicists",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "the",
+        "density",
+        "is"
+      ],
+      "prefix": "giv",
+      "expected": "given",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "lift",
+        "l",
+        "is"
+      ],
+      "prefix": "equ",
+      "expected": "equal",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "half",
+        "of",
+        "the"
+      ],
+      "prefix": "vel",
+      "expected": "velocity",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "the",
+        "body",
+        "s"
+      ],
+      "prefix": "inc",
+      "expected": "inclination",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "the",
+        "equation",
+        "given"
+      ],
+      "prefix": "abo",
+      "expected": "above",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "for",
+        "lift"
+      ],
+      "prefix": "thi",
+      "expected": "this",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "surface",
+        "area",
+        "over"
+      ],
+      "prefix": "whi",
+      "expected": "which",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "bernoulli",
+        "s",
+        "pressure"
+      ],
+      "prefix": "equ",
+      "expected": "equation",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "the",
+        "air",
+        "s"
+      ],
+      "prefix": "vis",
+      "expected": "viscosity",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "effects",
+        "simple",
+        "and"
+      ],
+      "prefix": "com",
+      "expected": "complex",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "by",
+        "the",
+        "greek"
+      ],
+      "prefix": "sym",
+      "expected": "symbol",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "in",
+        "many"
+      ],
+      "prefix": "tex",
+      "expected": "textbooks",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "the",
+        "lift",
+        "equation"
+      ],
+      "prefix": "sta",
+      "expected": "states",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "in",
+        "the",
+        "equation"
+      ],
+      "prefix": "giv",
+      "expected": "given",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "for"
+      ],
+      "prefix": "lif",
+      "expected": "lift",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "called",
+        "the",
+        "dynamic"
+      ],
+      "prefix": "pre",
+      "expected": "pressure",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "square",
+        "of",
+        "the"
+      ],
+      "prefix": "vel",
+      "expected": "velocity",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "shape",
+        "of",
+        "the"
+      ],
+      "prefix": "bod",
+      "expected": "body",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "to",
+        "determine",
+        "a"
+      ],
+      "prefix": "val",
+      "expected": "value",
+      "lesson": "lift-equation"
+    },
+    {
+      "context": [
+        "skin",
+        "friction",
+        "drag"
+      ],
+      "prefix": "wav",
+      "expected": "wave",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "in",
+        "practice",
+        "drag"
+      ],
+      "prefix": "coe",
+      "expected": "coefficients",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "drag",
+        "is",
+        "the"
+      ],
+      "prefix": "sam",
+      "expected": "same",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "in",
+        "many"
+      ],
+      "prefix": "tex",
+      "expected": "textbooks",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "since",
+        "the",
+        "drag"
+      ],
+      "prefix": "coe",
+      "expected": "coefficient",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "drag",
+        "is",
+        "usually"
+      ],
+      "prefix": "inc",
+      "expected": "included",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "the",
+        "computed",
+        "coefficient"
+      ],
+      "prefix": "wil",
+      "expected": "will",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "since",
+        "the"
+      ],
+      "prefix": "dra",
+      "expected": "drag",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "the",
+        "density",
+        "rho"
+      ],
+      "prefix": "tim",
+      "expected": "times",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "coefficient",
+        "we",
+        "are"
+      ],
+      "prefix": "fre",
+      "expected": "free",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "equal",
+        "to",
+        "the"
+      ],
+      "prefix": "dra",
+      "expected": "drag",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "area",
+        "do",
+        "we"
+      ],
+      "prefix": "cho",
+      "expected": "choose",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "object",
+        "we",
+        "must"
+      ],
+      "prefix": "det",
+      "expected": "determine",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "above",
+        "includes",
+        "form"
+      ],
+      "prefix": "dra",
+      "expected": "drag",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "the",
+        "body",
+        "s"
+      ],
+      "prefix": "inc",
+      "expected": "inclination",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "in"
+      ],
+      "prefix": "pra",
+      "expected": "practice",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "given",
+        "above",
+        "the"
+      ],
+      "prefix": "den",
+      "expected": "density",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "d",
+        "is",
+        "often"
+      ],
+      "prefix": "use",
+      "expected": "used",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "squared",
+        "times",
+        "the"
+      ],
+      "prefix": "ref",
+      "expected": "reference",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "the",
+        "drag",
+        "coefficient"
+      ],
+      "prefix": "usi",
+      "expected": "using",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "convert",
+        "the",
+        "drag"
+      ],
+      "prefix": "coe",
+      "expected": "coefficient",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "drag",
+        "coefficient",
+        "given"
+      ],
+      "prefix": "abo",
+      "expected": "above",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "greek",
+        "symbol",
+        "rho"
+      ],
+      "prefix": "gre",
+      "expected": "greek",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "if",
+        "we"
+      ],
+      "prefix": "thi",
+      "expected": "think",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "by",
+        "two",
+        "is"
+      ],
+      "prefix": "cal",
+      "expected": "called",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "the",
+        "size",
+        "and"
+      ],
+      "prefix": "sha",
+      "expected": "shape",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "this",
+        "variable",
+        "is"
+      ],
+      "prefix": "cal",
+      "expected": "called",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "and",
+        "induced",
+        "drag"
+      ],
+      "prefix": "com",
+      "expected": "components",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "to",
+        "use",
+        "any"
+      ],
+      "prefix": "are",
+      "expected": "area",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "of",
+        "the",
+        "body"
+      ],
+      "prefix": "tha",
+      "expected": "that",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "the",
+        "drag",
+        "coefficient"
+      ],
+      "prefix": "des",
+      "expected": "designated",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "on",
+        "the",
+        "airflow"
+      ],
+      "prefix": "thr",
+      "expected": "through",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "equation",
+        "states",
+        "that"
+      ],
+      "prefix": "dra",
+      "expected": "drag",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "in",
+        "practice"
+      ],
+      "prefix": "dra",
+      "expected": "drag",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "body",
+        "a",
+        "logical"
+      ],
+      "prefix": "cho",
+      "expected": "choice",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "using",
+        "a",
+        "wind"
+      ],
+      "prefix": "tun",
+      "expected": "tunnel",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "are",
+        "almost",
+        "always"
+      ],
+      "prefix": "det",
+      "expected": "determined",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "flow",
+        "a",
+        "more"
+      ],
+      "prefix": "log",
+      "expected": "logical",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "more",
+        "difficult",
+        "than"
+      ],
+      "prefix": "det",
+      "expected": "determining",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "effects",
+        "simple",
+        "and"
+      ],
+      "prefix": "com",
+      "expected": "complex",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "the",
+        "drag"
+      ],
+      "prefix": "coe",
+      "expected": "coefficient",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "use",
+        "the",
+        "same"
+      ],
+      "prefix": "win",
+      "expected": "wing",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "ratio",
+        "of",
+        "the"
+      ],
+      "prefix": "are",
+      "expected": "areas",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "resistance",
+        "to",
+        "the"
+      ],
+      "prefix": "flo",
+      "expected": "flow",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "sectional",
+        "area",
+        "the"
+      ],
+      "prefix": "com",
+      "expected": "computed",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "friction",
+        "drag",
+        "wave"
+      ],
+      "prefix": "dra",
+      "expected": "drag",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "but",
+        "which"
+      ],
+      "prefix": "are",
+      "expected": "area",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "depends",
+        "on",
+        "the"
+      ],
+      "prefix": "air",
+      "expected": "airflow",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "experimentally",
+        "using",
+        "a"
+      ],
+      "prefix": "win",
+      "expected": "wind",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "includes",
+        "form",
+        "drag"
+      ],
+      "prefix": "ski",
+      "expected": "skin",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "given",
+        "as",
+        "a"
+      ],
+      "prefix": "ref",
+      "expected": "reference",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "since",
+        "we",
+        "are"
+      ],
+      "prefix": "dea",
+      "expected": "dealing",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "all",
+        "the",
+        "effects"
+      ],
+      "prefix": "sim",
+      "expected": "simple",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "designated",
+        "by",
+        "the"
+      ],
+      "prefix": "let",
+      "expected": "letter",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "the",
+        "drag"
+      ],
+      "prefix": "dep",
+      "expected": "depends",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "derive",
+        "the",
+        "lift"
+      ],
+      "prefix": "coe",
+      "expected": "coefficient",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "dynamic",
+        "pressure",
+        "and"
+      ],
+      "prefix": "app",
+      "expected": "appears",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "form",
+        "drag",
+        "skin"
+      ],
+      "prefix": "fri",
+      "expected": "friction",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "to",
+        "characterize",
+        "the"
+      ],
+      "prefix": "dep",
+      "expected": "dependence",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "to",
+        "deal",
+        "with"
+      ],
+      "prefix": "com",
+      "expected": "complex",
+      "lesson": "drag-equation"
+    },
+    {
+      "context": [
+        "orientation",
+        "of",
+        "the"
+      ],
+      "prefix": "air",
+      "expected": "aircraft",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "noise",
+        "for",
+        "homes"
+      ],
+      "prefix": "nea",
+      "expected": "near",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "angles",
+        "used",
+        "by"
+      ],
+      "prefix": "mod",
+      "expected": "modern",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "excess",
+        "thrust",
+        "at"
+      ],
+      "prefix": "tak",
+      "expected": "takeoff",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "fighter",
+        "aircraft",
+        "can"
+      ],
+      "prefix": "cha",
+      "expected": "change",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "the"
+      ],
+      "prefix": "nex",
+      "expected": "next",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "of",
+        "the",
+        "forces"
+      ],
+      "prefix": "dur",
+      "expected": "during",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "contribution",
+        "to",
+        "the"
+      ],
+      "prefix": "ver",
+      "expected": "vertical",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "on",
+        "this"
+      ],
+      "prefix": "pag",
+      "expected": "page",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "drag",
+        "are",
+        "aerodynamic"
+      ],
+      "prefix": "for",
+      "expected": "forces",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "we",
+        "have"
+      ],
+      "prefix": "dra",
+      "expected": "drawn",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "an",
+        "aircraft",
+        "in"
+      ],
+      "prefix": "cru",
+      "expected": "cruise",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "but",
+        "we",
+        "are"
+      ],
+      "prefix": "goi",
+      "expected": "going",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "forces",
+        "are"
+      ],
+      "prefix": "vec",
+      "expected": "vector",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "can",
+        "provide",
+        "an"
+      ],
+      "prefix": "imp",
+      "expected": "important",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "act",
+        "on",
+        "an"
+      ],
+      "prefix": "air",
+      "expected": "aircraft",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "are",
+        "aerodynamic",
+        "forces"
+      ],
+      "prefix": "tha",
+      "expected": "that",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "write",
+        "two",
+        "component"
+      ],
+      "prefix": "equ",
+      "expected": "equations",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "next",
+        "time",
+        "you"
+      ],
+      "prefix": "vis",
+      "expected": "visit",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "some",
+        "modern",
+        "fighter"
+      ],
+      "prefix": "air",
+      "expected": "aircraft",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "trigonometric",
+        "sine",
+        "and"
+      ],
+      "prefix": "cos",
+      "expected": "cosine",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "we"
+      ],
+      "prefix": "hav",
+      "expected": "have",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "av",
+        "and",
+        "the"
+      ],
+      "prefix": "oth",
+      "expected": "other",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "other",
+        "gives",
+        "the"
+      ],
+      "prefix": "hor",
+      "expected": "horizontal",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "we",
+        "can"
+      ],
+      "prefix": "wri",
+      "expected": "write",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "the",
+        "horizontal",
+        "component"
+      ],
+      "prefix": "equ",
+      "expected": "equation",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "the",
+        "equations",
+        "a"
+      ],
+      "prefix": "lit",
+      "expected": "little",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "aircraft",
+        "based",
+        "on"
+      ],
+      "prefix": "new",
+      "expected": "newton",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "possible",
+        "because",
+        "modern"
+      ],
+      "prefix": "tur",
+      "expected": "turbine",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "depends",
+        "on",
+        "the"
+      ],
+      "prefix": "rel",
+      "expected": "relative",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "thrust",
+        "of",
+        "the"
+      ],
+      "prefix": "air",
+      "expected": "aircraft",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "a",
+        "vertical",
+        "and"
+      ],
+      "prefix": "hor",
+      "expected": "horizontal",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "flight",
+        "lift",
+        "weight"
+      ],
+      "prefix": "thr",
+      "expected": "thrust",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "one",
+        "equation"
+      ],
+      "prefix": "giv",
+      "expected": "gives",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "flight",
+        "path",
+        "is"
+      ],
+      "prefix": "pos",
+      "expected": "possible",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "visit",
+        "an",
+        "airport"
+      ],
+      "prefix": "not",
+      "expected": "notice",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "relations",
+        "of",
+        "the"
+      ],
+      "prefix": "for",
+      "expected": "forces",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "the",
+        "flight",
+        "path"
+      ],
+      "prefix": "dir",
+      "expected": "direction",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "on",
+        "our",
+        "aircraft"
+      ],
+      "prefix": "thr",
+      "expected": "through",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "acceleration",
+        "ah",
+        "in"
+      ],
+      "prefix": "ter",
+      "expected": "terms",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "and",
+        "the",
+        "aircraft"
+      ],
+      "prefix": "mov",
+      "expected": "moves",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "c",
+        "shows",
+        "the"
+      ],
+      "prefix": "fli",
+      "expected": "flight",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "the"
+      ],
+      "prefix": "res",
+      "expected": "resulting",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "forces",
+        "and",
+        "the"
+      ],
+      "prefix": "ori",
+      "expected": "orientation",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "similarly",
+        "the"
+      ],
+      "prefix": "hor",
+      "expected": "horizontal",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "and",
+        "drag",
+        "are"
+      ],
+      "prefix": "aer",
+      "expected": "aerodynamic",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "develop",
+        "high",
+        "excess"
+      ],
+      "prefix": "thr",
+      "expected": "thrust",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "the",
+        "next"
+      ],
+      "prefix": "tim",
+      "expected": "time",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "is",
+        "also",
+        "usually"
+      ],
+      "prefix": "ali",
+      "expected": "aligned",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "and",
+        "is",
+        "therefore"
+      ],
+      "prefix": "alo",
+      "expected": "along",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "resulting",
+        "equations",
+        "of"
+      ],
+      "prefix": "mot",
+      "expected": "motion",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "that",
+        "are",
+        "defined"
+      ],
+      "prefix": "rel",
+      "expected": "relative",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "can",
+        "simplify",
+        "the"
+      ],
+      "prefix": "equ",
+      "expected": "equations",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "the",
+        "definition",
+        "of"
+      ],
+      "prefix": "exc",
+      "expected": "excess",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "the",
+        "aircraft",
+        "is"
+      ],
+      "prefix": "als",
+      "expected": "also",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "is",
+        "along",
+        "the"
+      ],
+      "prefix": "fli",
+      "expected": "flight",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "axis",
+        "on",
+        "our"
+      ],
+      "prefix": "air",
+      "expected": "aircraft",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "on",
+        "the",
+        "relative"
+      ],
+      "prefix": "siz",
+      "expected": "size",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "there",
+        "are",
+        "four"
+      ],
+      "prefix": "for",
+      "expected": "forces",
+      "lesson": "forces-in-a-climb"
+    },
+    {
+      "context": [
+        "cos",
+        "are",
+        "the"
+      ],
+      "prefix": "tri",
+      "expected": "trigonometric",
+      "lesson": "forces-in-a-climb"
+    }
+  ]
+}

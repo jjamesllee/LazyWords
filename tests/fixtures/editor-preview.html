@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LazyWords editor test preview</title>
+<style>
+:root {font:16px/1.5 system-ui;color-scheme:light dark}body {max-width:760px;margin:30px auto;padding:0 20px}h1{font-size:24px}label{display:block;margin:20px 0 6px}input,textarea,.editor{box-sizing:border-box;width:100%;font:16px/24px monospace;padding:12px;border:1px solid #8888;border-radius:8px;text-align:left;direction:ltr}input{height:50px} .toggles{display:flex;gap:14px;flex-wrap:wrap}.toggles label{display:flex;align-items:center;gap:5px;font-size:12px;margin:4px 0}.toggles input{width:auto;height:auto;padding:0}details{margin:12px 0}.editor{min-height:80px}.note{font-size:13px;opacity:.8}kbd{border:1px solid #8888;border-radius:4px;padding:1px 4px}button{padding:7px 12px}
+</style></head><body>
+<h1>LazyWords · Editor test preview</h1>
+<p><kbd>Tab</kbd> accepts · <kbd>Escape</kbd> dismisses · <kbd>Alt+]</kbd> next · <kbd>Alt+[</kbd> previous</p>
+<p class="note">This local test page runs the same editor controller as the extension with simulated permission approval. No text is saved or sent. Browser extension consent and lifecycle are not tested here.</p>
+<div class="toggles"><label><input id="context-toggle" type="checkbox" checked>Context ranking</label><label><input id="session-toggle" type="checkbox" checked>Session vocabulary</label><label><input id="correction-toggle" type="checkbox">Autocorrect</label></div>
+<label for="message">Plain message</label><input id="message" type="text" autocomplete="off" placeholder="Try: results were con">
+<label for="multiline">Multiline message</label><textarea id="multiline" rows="3" autocomplete="off"></textarea>
+<label id="draft-label">Formatted draft</label><div class="editor" contenteditable="true" role="textbox" aria-labelledby="draft-label" aria-label="Draft"><b>Bold sample.</b> <i>Italic sample.</i> Type here: </div>
+<p class="note">Try natural con, results were con, components were con, or terms and con. The suffix joins the typed word; the flyout below shows alternatives. Cycle alternatives, accept, then Ctrl+Z. Test Escape before and after a suggestion appears. Arrow keys and Shift+Tab should retain their usual behavior.</p>
+<button id="pause">Pause test controller</button><p id="state" class="note" role="status">Controller enabled for these sample editors only.</p>
+<script type="module" src="/tests/fixtures/editor-preview.ts"></script>
+</body></html>

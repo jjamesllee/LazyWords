@@ -1,0 +1,54 @@
+{
+  "node": "v22.23.2",
+  "cpu": "12th Gen Intel(R) Core(TM) i5-12500H",
+  "forms": 157471,
+  "matchedRankingBenchmarks": true,
+  "medians": {
+    "legacy": {
+      "firstLookupMs": 85.52,
+      "warmP95Ms": 0.0405,
+      "retainedHeapBytes": 31360960
+    },
+    "current": {
+      "firstLookupMs": 74.381,
+      "warmP95Ms": 0.0426,
+      "retainedHeapBytes": 31364216
+    }
+  },
+  "trials": {
+    "legacy": [
+      {
+        "firstLookupMs": 103.05,
+        "warmP95Ms": 0.0575,
+        "retainedHeapBytes": 31360840
+      },
+      {
+        "firstLookupMs": 85.52,
+        "warmP95Ms": 0.0405,
+        "retainedHeapBytes": 31360960
+      },
+      {
+        "firstLookupMs": 77.036,
+        "warmP95Ms": 0.0322,
+        "retainedHeapBytes": 31361824
+      }
+    ],
+    "current": [
+      {
+        "firstLookupMs": 74.381,
+        "warmP95Ms": 0.0534,
+        "retainedHeapBytes": 31364216
+      },
+      {
+        "firstLookupMs": 94.414,
+        "warmP95Ms": 0.0405,
+        "retainedHeapBytes": 31364344
+      },
+      {
+        "firstLookupMs": 67.227,
+        "warmP95Ms": 0.0426,
+        "retainedHeapBytes": 31363200
+      }
+    ]
+  }
+}

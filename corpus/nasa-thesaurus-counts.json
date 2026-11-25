@@ -1,0 +1,66 @@
+{
+  "sourceSha256": "b97fccd843c914422f02fe01fdc8d07786d2719180e42651b29a5f4a2760a636",
+  "descriptorIds": 22622,
+  "allDescriptorForms": {
+    "single": 6225,
+    "hyphenated": 87,
+    "phrase": 12868,
+    "other": 3442
+  },
+  "matchedRoots": {
+    "mechanical": [
+      "aerospace engineering",
+      "mechanical engineering"
+    ],
+    "thermodynamics": [
+      "heat transfer",
+      "thermodynamics"
+    ],
+    "materials": [],
+    "mathematics": [
+      "~ mathematics"
+    ],
+    "computing": [
+      "computer programming"
+    ]
+  },
+  "packCandidates": {
+    "mechanical": {
+      "single": 0,
+      "hyphenated": 0,
+      "phrase": 3,
+      "other": 0
+    },
+    "thermodynamics": {
+      "single": 2,
+      "hyphenated": 0,
+      "phrase": 11,
+      "other": 0
+    },
+    "materials": {
+      "single": 0,
+      "hyphenated": 0,
+      "phrase": 0,
+      "other": 0
+    },
+    "mathematics": {
+      "single": 0,
+      "hyphenated": 0,
+      "phrase": 0,
+      "other": 1
+    },
+    "computing": {
+      "single": 2,
+      "hyphenated": 0,
+      "phrase": 9,
+      "other": 0
+    }
+  },
+  "uniquePackCandidates": {
+    "single": 4,
+    "hyphenated": 0,
+    "phrase": 23,
+    "other": 1
+  },
+  "crossPackDuplicateAssignments": 0
+}

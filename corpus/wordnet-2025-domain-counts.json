@@ -1,0 +1,71 @@
+{
+  "version": "2025",
+  "sha256": "9ca6d1dcb75f822fdd66617f7d9da48142ace38dd544d6ad5e2feca1674ad3fe",
+  "domainTaggedSynsets": 6212,
+  "matchedTopics": {
+    "mechanical": [
+      "aeronautics",
+      "engineering"
+    ],
+    "thermodynamics": [
+      "thermodynamics"
+    ],
+    "materials": [
+      "metallurgy"
+    ],
+    "mathematics": [
+      "algebra",
+      "arithmetic",
+      "geometry",
+      "mathematics",
+      "statistics"
+    ],
+    "computing": [
+      "computer programming",
+      "computer science",
+      "computer technology",
+      "computing"
+    ]
+  },
+  "packCandidates": {
+    "mechanical": {
+      "single": 6,
+      "hyphenated": 0,
+      "phrase": 3,
+      "other": 0
+    },
+    "thermodynamics": {
+      "single": 4,
+      "hyphenated": 0,
+      "phrase": 3,
+      "other": 2
+    },
+    "materials": {
+      "single": 8,
+      "hyphenated": 0,
+      "phrase": 0,
+      "other": 0
+    },
+    "mathematics": {
+      "single": 217,
+      "hyphenated": 1,
+      "phrase": 173,
+      "other": 6
+    },
+    "computing": {
+      "single": 177,
+      "hyphenated": 7,
+      "phrase": 186,
+      "other": 2
+    }
+  },
+  "uniqueCandidates": {
+    "single": 407,
+    "hyphenated": 8,
+    "phrase": 364,
+    "other": 10
+  },
+  "crossPackDuplicateAssignments": 6,
+  "singleWordOverlapWithGeneral": 342,
+  "singleWordsOutsideGeneral": 65
+}

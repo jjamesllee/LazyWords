@@ -1,0 +1,68 @@
+# Google Docs feasibility - Phase 5
+
+Assessment date: 2026-11-24. Development build: 0.0.8. This is an engineering assessment, not a support claim.
+
+## Finding and product impact
+
+No permitted, local browser-extension interface has yet been validated that supplies all of the active word prefix, bounded context, pixel caret geometry, safe suffix insertion, preserved formatting and native undo in Google Docs. This does **not** prove such an integration is impossible. It means the current generic adapter must remain disabled on the entire docs.google.com origin, including internal text controls.
+
+The limitation is explicitly escalated as a P0 release blocker. Google Docs remains in the required MVP scope. Neither this review nor the new guards declare the original MVP complete or authorize dropping that requirement. A user-approved scope decision is required before a release that omits Google Docs could be called the MVP. No cloud editing route, extra Google account access or remote processing has been added.
+
+## Evidence and route assessment
+
+| Candidate | Reviewed evidence | Fit for LazyWords |
+|---|---|---|
+| Ordinary input/contenteditable adapter | The official public canvas sample was inspected in the in-app browser: three canvas elements, no top-level input/textarea/contenteditable elements, an accessibility entry in an offscreen/transparent frame. Preview mode only; no edits attempted. | No usable editing contract established. The sample is not an editable Chrome/Opera validation and does not establish what every Docs mode exposes. |
+| Google Docs REST API | Google documents document-ID-based get and atomic batch-update operations. The reviewed methods do not establish a live browser caret/selection or pixel overlay contract. | Network/account authorization required; no offline typing path. Native editor undo/formatting effects remain unverified. Do not use for continuous completion. |
+| Apps Script Document service | getCursor is documented for the invoking user in a bound document; Position.insertText can insert at a semantic document position. | Apps Script runs on Google's servers. It does not provide a validated local pixel-caret/typing contract for this MV3 extension. Do not introduce this as an implicit architecture/privacy change. |
+| Google Docs add-ons | Supported menus, sidebars/dialogs and document manipulation through Apps Script. Docs open/install triggers exist; the listed onEdit trigger is for Sheets cells, not Docs typing. | Useful supported integration category, but not a verified local, per-keystroke ghost-text/undo interface. |
+| Accessibility/screen-reader support | Google documents navigation/editing with assistive technology and states canvas rendering preserves supported accessibility functionality. | Candidate for further permitted investigation. Accessibility support is not proof that an extension can read a stable bounded prefix, place a ghost or safely edit with native undo. Do not change user accessibility settings or rely on an undocumented hook as evidence of support. |
+
+These fit judgments are engineering inferences from the reviewed interfaces. No result here proves a general absence of all possible Google Docs integration mechanisms.
+
+## Browser observation
+
+The sample is linked by Google's canvas migration announcement:
+
+[Official public canvas sample](https://docs.google.com/document/d/1vUnn0ePU-ynArE1OdxyEHXR2G0sl74ja_st_4OOzlgE/preview).
+
+The in-app browser loaded that preview on 2026-11-24; it added `?tab=t.0`. The page visibly rendered Google's dummy company/project sample. Inspection collected element counts, control types, frame origins/visibility and rectangles only; no document text was collected into extension messages or persisted. There were three canvas elements and no top-level editable elements. An accessibility text-entry area appeared in the browser accessibility tree, with an offscreen/transparent about:blank frame in DOM metadata. It was not used as an insertion target.
+
+No document was edited, no account was connected, no access was requested, no accessibility setting was changed and no private user document was inspected for this investigation. Exact browser engine version was not recorded. This observation is not an installed-extension test in Chrome or Opera.
+
+## Implemented development boundary
+
+- One shared origin-only compatibility policy feeds popup/options, authorization and background registration. Consent and capability are displayed separately, so an old grant is never presented as working editor support.
+- Google Docs authorization is refused before any browser permission request or preference write. The UI shows an unavailable action and a plain-language reason.
+- Existing user grants/preferences are preserved until the user chooses Disable or Remove. Resume is unavailable for a blocked editor.
+- Background registration, open-tab injection and sender authorization continue to reject Docs, even with saved consent and browser permission. The DNS trailing-dot spelling is blocked too.
+- The content controller independently declines to activate on Docs before it asks for authorization or attaches editor listeners. A stale granting bridge cannot activate the generic adapter.
+- Local fixtures retain simulated permission approval; they are not Google Docs support evidence. No GoogleDocsAdapter is created until a feasible interface is established.
+
+## Remaining release gate
+
+| ID | Required evidence | Current status |
+|---|---|---|
+| GD-01 | Permitted editor/accessibility interface and browser-specific constraints documented | Official route review recorded; compliant client interface unvalidated |
+| GD-02 | Bounded active prefix/context after consent; no collection from unrelated fields/frames | Blocked; no Docs text-processing implementation |
+| GD-03 | Editor/selection identity and reliable pixel caret geometry | Unverified |
+| GD-04 | Correct alignment across scroll, zoom, multipage layout and font/style changes | Unverified |
+| GD-05 | Only the accepted suffix is inserted; formatting retained; Ctrl+Z restores prefix | Unverified |
+| GD-06 | IME, selection, navigation, rapid input and stale responses preserve native behavior | Unverified |
+| GD-07 | Pause, revocation, restart, sensitive-field and no-typed-network-data checks | Denial boundary tested; actual permitted Docs adapter unverified |
+| GD-08 | Editable dummy documents pass all gates in recorded Chrome and Opera versions | Not performed |
+
+For future validation, use a disposable document containing only sample text such as `The ambient temp`, formatted variants, multiple paragraphs and dummy technical words. Confirm eligibility, then observe the prefix without logging raw text, align a suffix, accept it once, undo it and repeat the full gate. Public read-only previews and local DOM fixtures cannot substitute for an editable-document test. Do not experiment in personal lab reports or other real writing.
+
+Phase 6 context/terminology can be developed independently, but it does not resolve this blocker or relax the original release requirements.
+
+## Primary sources checked on 2026-11-24
+
+- [Google Workspace canvas rendering announcement](https://workspaceupdates.googleblog.com/2021/05/Google-Docs-Canvas-Based-Rendering-Update.html) - canvas migration, extension impact and recommended supported integration categories.
+- [Google Docs API requests/responses](https://developers.google.com/docs/api/concepts/request-response) - document-level methods and batch editing.
+- [Apps Script Document.getCursor](https://developers.google.com/apps-script/reference/document/document#getCursor()) - invoking-user/bound-document cursor requirements.
+- [Apps Script Position.insertText](https://developers.google.com/apps-script/reference/document/position#insertText(String)) - semantic-position insertion.
+- [Apps Script service runtime](https://developers.google.com/apps-script/guides/services) - server execution and browser DOM limitations.
+- [Extend Docs with add-ons](https://developers.google.com/workspace/add-ons/editors/docs) - supported menus, interfaces and content operations.
+- [Editor add-on triggers](https://developers.google.com/workspace/add-ons/concepts/editor-triggers) - Docs open/install and Sheets-only edit-trigger distinction.
+- [Google Docs screen-reader guide](https://support.google.com/docs/answer/1632201?hl=en) - supported assistive-technology user workflows.

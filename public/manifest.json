@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "LazyWords",
+  "version": "0.0.47",
+  "description": "Private, local predictive typing. Development preview.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
+  "action": {
+    "default_title": "LazyWords",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png" }
+  },
+  "incognito": "not_allowed",
+  "background": {
+    "service_worker": "background.js"
+  }
+}

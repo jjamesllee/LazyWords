@@ -1,0 +1,18 @@
+[
+  {
+    "lesson": "bernoulli-and-newton",
+    "sha256": "1b9c105a9fa07f06c77524c54660ef16e6495f3774710959aa83731da3d7615c"
+  },
+  {
+    "lesson": "boundary-layer",
+    "sha256": "ec3ad66379756d68cb4860876f19f054df73737c7fa9e4d28cef83f88ada2067"
+  },
+  {
+    "lesson": "gas-properties-definitions",
+    "sha256": "8762dfed9b1c7c391f4af744b5f3414c70770385147ca14f302a76c0f71980e9"
+  },
+  {
+    "lesson": "thrust-force",
+    "sha256": "cfef6cfe61aee65239e7627a6420a2e2fb0f6e8bd2e0868027644958dea7fbad"
+  }
+]

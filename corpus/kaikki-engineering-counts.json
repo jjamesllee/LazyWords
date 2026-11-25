@@ -1,0 +1,35 @@
+{
+  "source": "https://kaikki.org/dictionary/English/topics/jI/engineering/index.html",
+  "sources": {
+    "kaikki-engineering.jsonl": "5ce17ce26e13053a88fe781d8727173c450cb708524a349afef4f32d2a880e08",
+    "kaikki-manufacturing.jsonl": "208c5525a4d0a7009867d106a090e591f9b6d5a916f9563f9507eb7f3a4faa81",
+    "kaikki-mathematics.jsonl": "6f93e31ddd6045ad864f2cdd70f4d5cd6636362aa4725e6b8be30414d2c937c9",
+    "kaikki-metallurgy.jsonl": "4c71929fb90342dc0f64a2a7d6f43f9db85ce8f6ee9f5dc1a8932f6a6ace6b6f",
+    "kaikki-physics.jsonl": "178fec945af8b470ce6e7fb29b374ca87dcddabd68184fb02848b91116da5d5d",
+    "kaikki-thermodynamics.jsonl": "dc68f2f5861e6da1fbc31857c3b3eb0dfdc82df23aad92b26d28b55e321f2c1e"
+  },
+  "records": 48888,
+  "eligibleByShape": {
+    "hyphenated": 785,
+    "other": 12,
+    "phrase": 6262,
+    "single": 11532
+  },
+  "eligibleSingleByCategory": {
+    "mechanical": 1486,
+    "thermodynamics": 36,
+    "materials": 226,
+    "mathematics": 5241,
+    "computing": 5398
+  },
+  "singleOverlapGeneral": 4251,
+  "singleOverlapTechnical": 181,
+  "newAssignmentCounts": {
+    "mechanical": 586,
+    "thermodynamics": 18,
+    "materials": 95,
+    "mathematics": 3583,
+    "computing": 3042
+  },
+  "newUniqueSingleForms": 7126
+}

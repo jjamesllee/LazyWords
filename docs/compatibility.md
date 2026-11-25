@@ -1,0 +1,28 @@
+# Browser and editor compatibility
+
+Status 2026-11-25, v0.0.47. The development extension was tested in disposable Edge, Opera GX and Chrome for Testing profiles with local fixture pages. Fixture grants are distinct from the standard browser consent flow.
+
+| Target | Status |
+|---|---|
+| Chrome | Chrome for Testing 158.0.8127.88 tested installed with exact development build for startup and reset, and a fixture pregrant for live settings, autocomplete, autocorrect and generic rich text. The synthetic two-tab activation and resize regression passed on the inactive desktop. Standard Chrome consent flow remains open. |
+| Opera / Opera GX | Opera GX 139.0.6053.63 tested with fixture-scoped access for personalization, plain-field autocorrect and generic rich text. The synthetic two-tab activation and resize regression passed on the inactive desktop. Standard Opera and actual permission prompt remain open. |
+| Instagram | Exact www origin is listed in Websites. Live comments, captions, and DMs are release gates. The development build has no verified Instagram-specific editor contract. |
+| Google Docs | Unavailable in this build; P0 release blocker. Official-route review/public canvas preview recorded; compliant local live-caret/editing interface unvalidated. New authorization and script activation denied; legacy grants remain removable. See [Phase 5 assessment](google-docs-feasibility.md). |
+| Standard inputs and textareas | End-caret completion and native undo verified in fixtures. Explicit unwrapped textarea lines verified in the Chrome preview. Plain-field autocorrect verified independently of autocomplete in Opera GX, Edge and Chrome for Testing. |
+| Generic contenteditable | Experimental DIV/P adapter. Chrome for Testing and Opera GX accepted a completion at an italic caret after a bold span and restored the exact original markup with undo. Broader layout cases and site-specific editors remain open. |
+| ProseMirror/Tiptap, Quill, Lexical, Slate, Notion | Recognized framework editors excluded; negative fixtures pass, dedicated adapters pending |
+
+See [architecture decisions](decisions.md) for the Google Docs investigation. Add browser versions, dates, exact test steps and results as testing proceeds.
+
+Local in-app browser preview: plain/contenteditable visual join, compact horizontal flyout, cycling/Tab and native plain-input undo observed on 2026-11-24. Engine version not recorded; consent was simulated. This evidence does not mark Chrome/Opera installation, real site consent or formatted-text undo as verified.
+
+Phase audit: [2026-11-24 report](phase-audit-2026-11-24.md). See the [latest test evidence](testing.md) for individual fixture outcomes and remaining release gates.
+
+## Production acceptance
+
+| Experience | Required evidence |
+|---|---|
+| Instagram comments, captions and DMs | Authorize the exact website in Chrome and Opera GX. In a disposable account or an approved test draft, verify completion, acceptance and native undo. Keep draft content unsubmitted. Confirm DMs provide suggestions without learning. |
+| Google Docs editing | Validate a local editor contract, then pass the dedicated Google Docs gate in a disposable document. Verify caret placement, formatted text, typing during layout changes, acceptance, undo, and consent changes. |
+| Other authorized writing sites | Exercise representative plain-text and rich-text editors in the installed target browsers. Check site consent, already-open and new pages, pause and revocation, independent feature settings, and the authorized-site privacy exclusions. |
+| Packaging | Build and unpack the audited archive. Verify notices, manifest permissions and icon assets. Complete the actual browser consent and compatibility matrix before tagging a production version. |

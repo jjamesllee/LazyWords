@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>LazyWords authorized field fixture</title>
+<style>body { font: 16px system-ui; max-width: 720px; margin: 40px auto } label { display:block; margin:20px 0 } input,textarea { display:block; width:600px; font:16px monospace; padding:10px } .scroll { height:150px; overflow:auto }</style>
+<h1>LazyWords field fixture</h1>
+<p>Serve this folder on localhost port 80, then explicitly authorize http://localhost in LazyWords. Use dummy content only. Type temp, Tab, Ctrl+Z. Check Escape (typed text stays), Alt+] / Alt+[ (up to three word completions), Shift+Tab, arrows, selection, pause, disable, revoke and reload. Use therm to get three candidates.</p>
+<label>Message <input type="text" autocomplete="off"></label>
+<label>Draft <textarea rows="4" autocomplete="off"></textarea></label>
+<label>Password (must be ignored)<input type="password"></label>
+<label>Payment (must be ignored)<input type="text" autocomplete="cc-number"></label>
+<label>Verification code (must be ignored)<input type="text" autocomplete="one-time-code"></label>
+<label>Disabled<input disabled value="temp"></label><label>Read only<input readonly value="temp"></label>
+<label>Search (must be ignored)<input type="search"></label>
+<h2>Generic rich text (experimental)</h2>
+<p>Place the caret after therm. Try cycling, Tab and Ctrl+Z; check bold/italic style is preserved.</p>
+<div contenteditable="true" role="textbox" aria-label="Draft" style="font:16px/24px monospace;padding:10px;border:1px solid gray;min-height:90px"><p>A formatted <b>ther</b><i>m</i></p><p>Multiline example: temp</p></div>
+<h2>Framework fixtures (must remain inactive)</h2>
+<div class="ProseMirror" contenteditable="true"><p>ProseMirror: therm</p></div>
+<div class="ql-editor" contenteditable="true"><p>Quill: therm</p></div>
+<div data-lexical-editor="true" contenteditable="true"><p>Lexical: therm</p></div>
+<div data-slate-editor="true" contenteditable="true"><p>Slate: therm</p></div>
+<div contenteditable="true" aria-label="Payment card">Sensitive editor: therm</div>
+<div contenteditable="true"><code>Unknown/code tree: therm</code></div>
+<div class="scroll"><p style="height:120px">Scroll container</p><label>Nested message<input type="text" autocomplete="off"></label></div>
+<script src="latency.js"></script></html>

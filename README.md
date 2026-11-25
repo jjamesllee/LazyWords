@@ -1,1 +1,29 @@
 # LazyWords
+
+Offline word completion for Chrome and Opera GX. The current development build includes 157,471 distinct word forms. Production release requires live editor checks for Instagram, Google Docs, and other authorized writing sites. See the [compatibility matrix](docs/compatibility.md) and [project specification](PROJECT_SPEC.md).
+
+## Try the development build
+
+Use Node.js 22.2 or newer.
+
+    npm ci
+    npm test
+    npm run build
+
+Open the browser extensions manager, enable developer mode, and choose **Load unpacked**. Select the generated **dist** folder. If LazyWords is already installed from that folder, reload it in the extensions manager and refresh the page where you want to type.
+
+Authorize an individual site through the popup or **Websites**. Try typing therm in a supported field or the settings practice editor. Tab accepts the suffix, Escape dismisses it, and Alt+] / Alt+[ cycles the choices. The accept shortcut and other display preferences are under **Predictions**.
+
+- **Autocorrect** starts off. Enable it for common typo fixes after a space or comma. Ctrl+Z restores the original spelling.
+- **Privacy** controls optional saved learning. It starts off and skips recognized chat pages. Use **Websites** to exclude a specific site from learning while keeping suggestions.
+- **Dictionary** manages custom words and protects them from autocorrection.
+- **General** manages settings backup and defaults. **Statistics** shows retained local counts.
+
+## Build and verify
+
+- npm run package:dev rebuilds dist and writes an installable development ZIP to **release**. Extract it before loading the unpacked extension.
+- npm run preview:ui produces standalone settings and editor previews with simulated site access.
+- npm test runs manifest and unit checks. See [testing evidence](docs/testing.md) for browser fixtures and release gates.
+- See the [privacy notice](public/PRIVACY.md), [dictionary sources](corpus/README.md), and [third-party notices](public/DICTIONARY-NOTICE.md) for data provenance and handling.
+
+[Project instructions](AGENTS.md) · [Architecture decisions](docs/decisions.md) · [Google Docs feasibility](docs/google-docs-feasibility.md)

@@ -1,0 +1,32 @@
+{
+  "name": "lazywords",
+  "version": "0.0.47",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.2.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "preview:ui": "node scripts/build-preview.mjs",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && node scripts/build.mjs",
+    "package:dev": "npm run build && node scripts/package-dev.mjs",
+    "test:manifest": "node --test tests/manifest.test.mjs",
+    "test": "npm run test:manifest && vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  },
+  "devDependencies": {
+    "@types/jsdom": "21.1.7",
+    "@types/react": "19.1.8",
+    "@types/react-dom": "19.1.6",
+    "jsdom": "26.1.0",
+    "typescript": "5.8.3",
+    "vite": "6.4.6",
+    "vitest": "4.1.12"
+  }
+}
