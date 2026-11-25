@@ -17,6 +17,12 @@ h2 { font-size: 14px; margin: 16px 0 8px; }
 .stats-scroll { overflow-x: auto; }
 .activity-table { width: 100%; border-collapse: collapse; }
 .activity-table th, .activity-table td { text-align: left; padding: 8px; border-bottom: 1px solid #8885; overflow-wrap: anywhere; }
+.dictionary-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.dictionary-stats div { border: 1px solid #8885; border-radius: 6px; padding: 8px; }
+.dictionary-stats dd { margin: 4px 0 0; font-size: 18px; font-variant-numeric: tabular-nums; }
+.developer-tools { padding: 8px 0; border-block: 1px solid #8885; }
+.developer-tools summary { cursor: pointer; }
+.developer-tools input { display: block; width: min(100%, 260px); box-sizing: border-box; margin-top: 4px; font: inherit; padding: 6px 8px; }
 .toggle { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; }
 .site { display: grid; gap: 5px; padding: 10px 0; border-bottom: 1px solid #8885; overflow-wrap: anywhere; }
 .actions { display: flex; gap: 6px; flex-wrap: wrap; }

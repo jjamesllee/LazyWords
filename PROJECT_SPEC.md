@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Product | LazyWords (formerly IntelliType in the initial outline) |
-| Document revision | 0.57 |
+| Document revision | 0.58 |
 | Last updated | 2026-11-25 |
-| Status | v0.0.47 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
+| Status | v0.0.48 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
 | Target | Chrome and Opera/Opera GX desktop, Manifest V3 |
 | Source | Original user-provided extension outline |
 
@@ -111,7 +111,7 @@ Show master enable, enable current site, autocomplete, autocorrection, contextua
 | Predictions | Prefix, delay, opacity, accept key, context, dictionary language, trailing space |
 | Autocorrect | Independent enable, exclusions and correction behavior |
 | Dictionary | Custom/protected words, imports and exports |
-| Statistics | Local aggregate usage and performance, acceptance counts |
+| Statistics | Bundled and custom dictionary counts, deduplicated totals, retained site activity, and a Developer tools menu for build version and exact offline word lookup. Performance measurement remains separate. |
 | Privacy | Learning controls, export/reset, deletion, privacy policy |
 
 | Setting | Initial default |
@@ -436,6 +436,7 @@ The standalone preview uses the same controller with simulated authorization. A 
 
 | Revision | Date | Summary |
 |---|---|---|
+| 0.58 | 2026-11-25 | v0.0.48 extends Settings Statistics with live dictionary counts, deduplicated custom totals, build version and exact local dictionary lookup. The dictionary bundle loads only when Statistics or Predictions opens. 202 automated checks and the development build passed. |
 | 0.57 | 2026-11-25 | v0.0.47 preserves valid site registrations across worker wake, measures pending suggestions after resize, and separates browser fixtures onto an inactive desktop. Consolidated shared UI styles and the MIT license. Verified deterministic development packaging, icons, and a privacy notice. Added offline and scrolled textarea fixtures and removed duplicate ranking work. Live-site release gates remain open. |
 | 0.56 | 2026-11-25 | Made working autocomplete on Instagram, Google Docs and other authorized writing sites an explicit production release requirement. Added installed-browser acceptance checks. No compatibility claim yet. |
 | 0.55 | 2026-11-25 | v0.0.46 explicitly opens extension settings in a browser tab. Investigated reported test windows and paused automated browser launches. Live Opera window behavior remains to be verified. |

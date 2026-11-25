@@ -17,7 +17,7 @@ Authorize an individual site through the popup or **Websites**. Try typing therm
 - **Autocorrect** starts off. Enable it for common typo fixes after a space or comma. Ctrl+Z restores the original spelling.
 - **Privacy** controls optional saved learning. It starts off and skips recognized chat pages. Use **Websites** to exclude a specific site from learning while keeping suggestions.
 - **Dictionary** manages custom words and protects them from autocorrection.
-- **General** manages settings backup and defaults. **Statistics** shows retained local counts.
+- **General** manages settings backup and defaults. **Statistics** shows dictionary totals and retained local typing activity. Open **Developer tools** there to check the build version and look up an exact word offline.
 
 ## Build and verify
 

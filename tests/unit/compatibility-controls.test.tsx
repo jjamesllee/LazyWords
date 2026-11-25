@@ -73,3 +73,22 @@ it('changes tabs with the keyboard and focuses the active tab', async () => {
   expect(websites.getAttribute('aria-selected')).toBe('true');
   expect(document.getElementById('settings-panel-general')?.hidden).toBe(true);
 });
+
+it('shows deduplicated dictionary totals and checks local word membership without writing data', async () => {
+  const { api, data } = await setup(false, 'general');
+  data['personalization:v1'] = { custom: [{ word: 'apple', protected: true }, { word: 'lazywordstestnonce', protected: false }] };
+  await act(async () => document.getElementById('settings-tab-statistics')!.click());
+  await act(async () => { await import('../../src/options/DictionaryStatistics'); });
+  const statistics = document.getElementById('settings-panel-statistics')!;
+  expect(Array.from(statistics.querySelectorAll('dd'), element => element.textContent))
+    .toEqual(['157,471', '150,000', '7,471', '2', '157,472']);
+
+  const lookup = statistics.querySelector('input')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(lookup, 'APPLE');
+    lookup.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  expect(statistics.textContent).toContain('In the bundled dictionary. Saved as a protected custom word.');
+  expect(api.storage.local.set).not.toHaveBeenCalled();
+  expect(api.permissions.request).not.toHaveBeenCalled();
+});
