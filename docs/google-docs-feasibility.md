@@ -30,6 +30,10 @@ The in-app browser loaded that preview on 2026-11-24; it added `?tab=t.0`. The p
 
 No document was edited, no account was connected, no access was requested, no accessibility setting was changed and no private user document was inspected for this investigation. Exact browser engine version was not recorded. This observation is not an installed-extension test in Chrome or Opera.
 
+### 2026-11-26 follow-up
+
+Google's current [screen reader guide](https://support.google.com/docs/answer/6282736?hl=en) and [braille guide](https://support.google.com/docs/answer/6057417?hl=en-EN) document user-enabled editing and cursor navigation. They do not specify a browser-extension interface for reading the active prefix, locating the rendered caret or inserting an undoable suffix. The next useful experiment is an editable dummy document in an isolated browser profile, first with default accessibility settings and then with the documented screen reader mode if the test account allows it. Compare the focus target and caret availability using metadata only. Readiness requires a bounded, editor-local interface and native undo evidence. Record unsupported conditions before making any change to Docs permissions.
+
 ## Implemented development boundary
 
 - One shared origin-only compatibility policy feeds popup/options, authorization and background registration. Consent and capability are displayed separately, so an old grant is never presented as working editor support.

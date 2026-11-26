@@ -2,16 +2,29 @@ import type { EditorSnapshot } from '../adapters/editor';
 import { richCaretRect } from '../adapters/rich-text';
 
 export type Placement = { left: number; lineLeft: number; wordLeft: number; top: number; lineHeight: number; font: string; color: string };
+
+function preservesViewportGeometry(style: CSSStyleDeclaration, root: boolean) {
+  if (style.zoom !== '1' && style.zoom !== 'normal') return false;
+  if (style.rotate && style.rotate !== 'none' || style.scale && style.scale !== 'none') return false;
+  if (root && style.translate && style.translate !== 'none') return false;
+  if (style.transform === 'none') return true;
+  // The overlay sits under the root. A translated editor still has viewport coordinates,
+  // but transforming the root changes the fixed overlay's own coordinate space.
+  if (root || !style.transform.startsWith('matrix(') || !style.transform.endsWith(')')) return false;
+  const [a, b, c, d, x, y, ...extra] = style.transform.slice(7, -1).split(',').map(Number);
+  return !extra.length && a === 1 && b === 0 && c === 0 && d === 1 && Number.isFinite(x) && Number.isFinite(y);
+}
+
 /** Suppress unreliable layouts instead of changing document content to measure the caret. */
 export function placementFor(snapshot: EditorSnapshot, suffix: string): Placement | null {
   const element = snapshot.editor;
   const styleElement = snapshot.rich?.anchor.parentElement ?? element;
   const style = getComputedStyle(styleElement), rect = element.getBoundingClientRect();
-  if (style.direction !== 'ltr' || style.writingMode !== 'horizontal-tb' || !['start', 'left'].includes(style.textAlign) || style.transform !== 'none' || style.letterSpacing !== 'normal' && parseFloat(style.letterSpacing) !== 0 || style.textIndent !== '0px' || style.textTransform !== 'none' || style.getPropertyValue('-webkit-text-security') && style.getPropertyValue('-webkit-text-security') !== 'none') return null;
+  if (style.direction !== 'ltr' || style.writingMode !== 'horizontal-tb' || !['start', 'left'].includes(style.textAlign) || style.letterSpacing !== 'normal' && parseFloat(style.letterSpacing) !== 0 || style.textIndent !== '0px' || style.textTransform !== 'none' || style.getPropertyValue('-webkit-text-security') && style.getPropertyValue('-webkit-text-security') !== 'none') return null;
   if (style.wordSpacing && style.wordSpacing !== 'normal' && parseFloat(style.wordSpacing) !== 0) return null;
   for (let parent: HTMLElement | null = styleElement; parent; parent = parent.parentElement) {
     const s = getComputedStyle(parent);
-    if (s.transform !== 'none' || s.zoom !== '1' && s.zoom !== 'normal') return null;
+    if (!preservesViewportGeometry(s, parent === document.documentElement)) return null;
   }
   if (rect.width <= 0 || rect.height <= 0 || Math.abs(rect.width - element.offsetWidth) > 1) return null;
   const context = document.createElement('canvas').getContext('2d');

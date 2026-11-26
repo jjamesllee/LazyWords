@@ -167,6 +167,7 @@ async function verifyLifecycle(browser, worker) {
     await tab.send('Runtime.enable');
     await waitFor(() => tab.evaluate('document.readyState === "complete"'), 'fixture load');
   }
+  await tabs[1].evaluate("document.querySelector('input[type=text]').parentElement.style.transform = 'translate(16px, 8px)'");
   const stored = () => worker.evaluate('chrome.scripting.getRegisteredContentScripts()');
   assert.deepEqual(await stored(), []);
   for (const tab of tabs) {
@@ -373,7 +374,7 @@ try {
     }],
     ['scoped', true, async (browser, worker, version) => {
       const measurements = await verifyLifecycle(browser, worker);
-      console.log(version + ' two pre-opened fixture tabs passed enable, resize, acceptance, undo, pause, resume and disable.');
+      console.log(version + ' two pre-opened fixture tabs passed enable, resize, acceptance, undo, pause, resume and disable, including a translated field.');
       console.log(version + ' completed offline with no HTTP activity from the observed tab and worker. ' + JSON.stringify(measurements));
       await verifyEditorsAndLearning(browser, worker);
       console.log(version + ' passed scrolled textarea and formatted undo, and blocked learning for unknown typos, chat routes and excluded origins.');

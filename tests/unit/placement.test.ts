@@ -9,10 +9,23 @@ it('uses computed borders, not an input clientLeft that already includes padding
   const input = document.createElement('input'); document.body.append(input);
   vi.spyOn(input, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 100, 480, 50));
   Object.defineProperties(input, { clientLeft: { value: 13 }, clientTop: { value: 1 }, clientHeight: { value: 48 }, clientWidth: { value: 454 }, offsetWidth: { value: 480 } });
-  vi.stubGlobal('getComputedStyle', () => ({ direction: 'ltr', writingMode: 'horizontal-tb', textAlign: 'left', transform: 'none', letterSpacing: 'normal', wordSpacing: 'normal', textIndent: '0px', textTransform: 'none', zoom: '1', fontStyle: 'normal', fontWeight: '400', fontSize: '16px', fontFamily: 'monospace', lineHeight: '24px', paddingLeft: '12px', paddingRight: '12px', paddingTop: '12px', borderLeftWidth: '1px', borderRightWidth: '1px', borderTopWidth: '1px', color: 'black', overflowX: 'visible', overflowY: 'visible', getPropertyValue: () => '' }));
+  vi.stubGlobal('getComputedStyle', (element: HTMLElement) => ({ direction: 'ltr', writingMode: 'horizontal-tb', textAlign: 'left', transform: element.style.transform || 'none', letterSpacing: 'normal', wordSpacing: 'normal', textIndent: '0px', textTransform: 'none', zoom: '1', fontStyle: 'normal', fontWeight: '400', fontSize: '16px', fontFamily: 'monospace', lineHeight: '24px', paddingLeft: '12px', paddingRight: '12px', paddingTop: '12px', borderLeftWidth: '1px', borderRightWidth: '1px', borderTopWidth: '1px', color: 'black', overflowX: 'visible', overflowY: 'visible', getPropertyValue: () => '' }));
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ font: '', measureText: (text: string) => ({ width: text.length * 8 }) } as unknown as CanvasRenderingContext2D);
   const snapshot = { editor: input, value: 'therm', caret: 5, rich: null, choices: completionsAt('therm', 5, 5) };
   expect(placementFor(snapshot, 'odynamics')).toMatchObject({ lineLeft: 33, left: 73, wordLeft: 33, top: 113 });
+  const dialog = document.createElement('div');
+  document.body.append(dialog);
+  dialog.append(input);
+  dialog.style.transform = 'matrix(1, 0, 0, 1, 10, 20)';
+  vi.mocked(input.getBoundingClientRect).mockReturnValue(new DOMRect(30, 120, 480, 50));
+  expect(placementFor(snapshot, 'odynamics')).toMatchObject({ lineLeft: 43, left: 83, top: 133 });
+  dialog.style.transform = 'matrix(2, 0, 0, 2, 10, 20)';
+  expect(placementFor(snapshot, 'odynamics')).toBeNull();
+  dialog.style.transform = 'none';
+  try {
+    document.documentElement.style.transform = 'matrix(1, 0, 0, 1, 10, 20)';
+    expect(placementFor(snapshot, 'odynamics')).toBeNull();
+  } finally { document.documentElement.style.removeProperty('transform'); }
   expect(placementFor(snapshot, 'x'.repeat(60))).toBeNull();
   const textarea = document.createElement('textarea');
   document.body.append(textarea);
