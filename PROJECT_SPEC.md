@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Product | LazyWords (formerly IntelliType in the initial outline) |
-| Document revision | 0.61 |
-| Last updated | 2026-11-25 |
-| Status | v0.10.1 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
+| Document revision | 0.62 |
+| Last updated | 2026-11-26 |
+| Status | v0.10.2 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
 | Target | Chrome and Opera/Opera GX desktop, Manifest V3 |
 | Source | Original user-provided extension outline |
 
@@ -67,7 +67,7 @@ Priority levels: **P0** = release-critical; **P1** = high priority; **P2** = lat
 - F-18 (technical expansion deferred until after Phase 11): Target approximately 150,000 distinct general-English word forms, including Canadian spellings/useful inflections, plus approximately 50,000 distinct engineering/technical words and terms in one always-available vocabulary. Aim for roughly 200,000 usable entries; report normalized category, per-pack, overlap and combined unique counts without double-counting. Report single-word, hyphenated and multiword coverage separately; multiword insertion remains future scope. Do not pad counts or silently lower targets when licensed quality coverage is unavailable.
 - F-18a: Every shipped vocabulary category is available whenever autocomplete is active. Retain categories as source metadata only. Existing saved category choices have no effect.
 - F-19 (queued Phase 6A): Use licensed attributable sources, a reproducible corpus build and compact offline lookup with lazy loading, bounded caches and a justified multi-tab memory strategy. Evaluate compact TypeScript structures and Rust/WASM using measurements; prefer Rust/WASM when benefits justify migration. Preserve Phase 6 behavior, privacy and editor gates. Use [the saved Phase 6A prompt](docs/phase-6a-dictionary-expansion.md) when the postponed technical expansion resumes after Phase 11.
-- F-20 (P0 production release): After a user authorizes a website, autocomplete must work in its ordinary writing editors. Verify Instagram comments, captions and DMs, Google Docs document editing, and representative additional sites in installed Chrome and Opera GX. Verify suggestions, acceptance and native undo, with formatting preserved where applicable. Existing sensitive-field and private-browsing exclusions still apply. Instagram DM suggestions are required even when learning is excluded. Permission alone does not satisfy this gate. Record any unverified editor or exception explicitly before release.
+- F-20 (P0 production release): After a user authorizes a website, autocomplete must work in its ordinary writing editors. Verify Instagram comments, captions and DMs, Google Docs document editing, and representative additional sites in installed Chrome and Opera GX. Verify suggestions, acceptance and native undo, with formatting preserved where applicable. Existing sensitive-field and private-browsing exclusions still apply. Instagram DM suggestions are required even when learning is excluded. Permission alone does not satisfy this gate. Use the metadata-only [Instagram triage protocol](docs/compatibility.md#instagram-triage) to isolate editor failures without capturing draft text. Record any unverified editor or exception explicitly before release.
 
 ## 3. Website authorization and compatibility
 
@@ -438,6 +438,7 @@ When publishing is authorized, archive the preceding verified build in a separat
 
 | Revision | Date | Summary |
 |---|---|---|
+| 0.62 | 2026-11-26 | Added an offline editor shape probe and unsent-draft protocol for Instagram compatibility triage. The probe is test tooling only. Added Instagram DM learning exclusion regression coverage. Live Instagram editor results remain pending. |
 | 0.61 | 2026-11-25 | Set v0.10.1 as the first numbered Phase 10 checkpoint and use the last version component as the commit sequence within each phase. |
 | 0.60 | 2026-11-25 | Clarified that each verified development change gets a descriptive commit under the active build version, with no commit quota. |
 | 0.59 | 2026-11-25 | Adopted phase-based development versioning and renamed the active Phase 10 build to v0.10.0. Documented the planned archive labels separately from build versions. |

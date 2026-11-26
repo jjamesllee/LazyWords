@@ -26,3 +26,9 @@ Phase audit: [2026-11-24 report](phase-audit-2026-11-24.md). See the [latest tes
 | Google Docs editing | Validate a local editor contract, then pass the dedicated Google Docs gate in a disposable document. Verify caret placement, formatted text, typing during layout changes, acceptance, undo, and consent changes. |
 | Other authorized writing sites | Exercise representative plain-text and rich-text editors in the installed target browsers. Check site consent, already-open and new pages, pause and revocation, independent feature settings, and the authorized-site privacy exclusions. |
 | Packaging | Build and unpack the audited archive. Verify notices, manifest permissions and icon assets. Complete the actual browser consent and compatibility matrix before tagging a production version. |
+
+### Instagram triage
+
+Use a disposable session or an approved unsent draft. Open the LazyWords popup on the exact Instagram origin and record whether it shows authorized, paused, or disabled. In each draft surface, type `therm`, wait for the flyout, and record whether it appears. If it appears, press Tab and then Ctrl+Z. Record whether Undo restores `therm` and whether the draft remains editable. Clear the dummy text without posting or sending it.
+
+If the flyout is missing, select the draft editor or an element inside it in the DevTools Elements panel. Run [editor-shape.js](../scripts/testing/editor-shape.js) in that console and record its returned object. It reports the field category, selected framework marker presence, and layout flags. It reads no editor text, labels, URLs, messages, or account identifiers and writes no data. Repeat per surface because results from a comment field cannot establish caption or DM compatibility. For DMs also verify the saved activity totals do not change when optional persistent learning is enabled.
