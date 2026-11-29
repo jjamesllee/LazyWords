@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Product | LazyWords (formerly IntelliType in the initial outline) |
-| Document revision | 0.66 |
+| Document revision | 0.67 |
 | Last updated | 2026-11-29 |
-| Status | v0.10.6 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
+| Status | v0.10.7 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
 | Target | Chrome and Opera/Opera GX desktop, Manifest V3 |
 | Source | Original user-provided extension outline |
 
@@ -71,7 +71,7 @@ Priority levels: **P0** = release-critical; **P1** = high priority; **P2** = lat
 
 ## 3. Website authorization and compatibility
 
-Use explicit per-site consent, with a disabled-by-default recommended-site list. A website must be both enabled in application settings and authorized by browser permissions. No text processing before both conditions are met. Unsupported editors must fail closed without interfering with typing.
+Use explicit per-site consent, with a disabled-by-default recommended-site list. A website must be both enabled in application settings and authorized by browser permissions. No text processing before both conditions are met. Users may opt in to native browser site-access requests under Websites. The optional tabs permission identifies the active origin. Requests are exact-origin and remain non-granting until approved. Automatic requests are off by default, omit restricted/private sites, and retain only bounded origin request state for the browser session. Manual authorization remains available. Unsupported editors must fail closed without interfering with typing.
 
 | Target | Priority | Integration plan |
 |---|---|---|
@@ -438,6 +438,7 @@ When publishing is authorized, archive the preceding verified build in a separat
 
 | Revision | Date | Summary |
 |---|---|---|
+| 0.67 | 2026-11-29 | Added opt-in browser-managed exact-origin site access requests with manual fallback. Verified request registration, cancellation and zero access before consent in isolated Chrome and Opera GX. Foreground confirmation is still a release check. |
 | 0.66 | 2026-11-29 | Verified a candidate Google Docs suffix insertion path and caret Undo on Tab 6 in Chrome and Opera GX. The browser-only probe does not establish full Google Docs support. |
 | 0.65 | 2026-11-29 | Added conservative soft-wrap placement for standard textareas and reused text measurement resources. Google Docs screen-reader mode still did not expose a native text anchor in the live Tab 6 probe. |
 | 0.64 | 2026-11-29 | Kept valid overlays through unrelated page mutations and added a live WordCounter regression. Confirmed the Google Docs Tab 6 input-frame boundary in an isolated profile. 206 automated checks and the development package passed. Google Docs and Instagram compatibility remain open. |

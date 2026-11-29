@@ -14,6 +14,8 @@ Open the browser extensions manager, enable developer mode, and choose **Load un
 
 Authorize an individual site through the popup or **Websites**. Try typing therm in a supported field or the settings practice editor. Tab accepts the suffix, Escape dismisses it, and Alt+] / Alt+[ cycles the choices. The accept shortcut and other display preferences are under **Predictions**.
 
+On browsers with native site access requests, enable **Suggest website access automatically** under **Websites**. After approving the optional tabs permission once, approve individual websites from the browser's site-access control. Manual authorization remains available.
+
 - **Autocorrect** starts off. Enable it for common typo fixes after a space or comma. Ctrl+Z restores the original spelling.
 - **Privacy** controls optional saved learning. It starts off and skips recognized chat pages. Use **Websites** to exclude a specific site from learning while keeping suggestions.
 - **Dictionary** manages custom words and protects them from autocorrection.

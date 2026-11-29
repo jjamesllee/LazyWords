@@ -2,13 +2,14 @@ import { siteCompatibility } from '../shared/compatibility';
 import { DEFAULT_SETTINGS } from '../shared/settings';
 import { learningExclusionPrefix, learningExclusions } from '../shared/learning-scope';
 import { hostPattern, siteOrigin, siteState } from '../shared/sites';
+import { SITE_REQUESTS_KEY, TAB_ACCESS, type HostAccessRequest, type PermissionSelection } from '../shared/site-requests';
 
 type Event<T = () => void> = { addListener(listener: T): void; removeListener(listener: T): void };
 export type StorageChanges = Record<string, { oldValue?: unknown; newValue?: unknown }>;
 type StorageListener = (changes?: StorageChanges, area?: string) => void;
 type ChromeApi = {
   storage: { local: { get(keys?: string | string[] | null): Promise<Record<string, unknown>>; set(values: Record<string, unknown>): Promise<void>; remove(key: string): Promise<void>; clear?(): Promise<void> }; onChanged: Event<StorageListener> };
-  permissions: { contains(p: { origins: string[] }): Promise<boolean>; request(p: { origins: string[] }): Promise<boolean>; remove(p: { origins: string[] }): Promise<boolean>; getAll?(): Promise<{ origins?: string[] }>; onAdded: Event; onRemoved: Event };
+  permissions: { contains(p: PermissionSelection): Promise<boolean>; request(p: PermissionSelection): Promise<boolean>; remove(p: PermissionSelection): Promise<boolean>; getAll?(): Promise<PermissionSelection>; onAdded: Event; onRemoved: Event; addHostAccessRequest?(request: HostAccessRequest): Promise<void>; removeHostAccessRequest?(request: HostAccessRequest): Promise<void> };
   tabs: { query(q: { active: boolean; currentWindow: boolean }): Promise<{ url?: string; incognito?: boolean }[]> };
   runtime: { openOptionsPage(): Promise<void>; sendMessage?(message: Record<string, unknown>): Promise<boolean> };
 };
@@ -29,6 +30,23 @@ export async function getToggles(api = browserApi()): Promise<Toggles> {
 }
 export async function setToggle(key: ToggleKey, value: boolean, api = browserApi()) {
   await api.storage.local.set({ [settingPrefix + key]: value });
+}
+export async function getSiteRequestSetting(api = browserApi()) {
+  if (!api.permissions.addHostAccessRequest || !api.permissions.removeHostAccessRequest) return 'unavailable';
+  const raw = await api.storage.local.get(SITE_REQUESTS_KEY);
+  return raw[SITE_REQUESTS_KEY] === true && await api.permissions.contains(TAB_ACCESS) ? 'enabled' : 'disabled';
+}
+export async function setSiteRequestSetting(enabled: boolean, api = browserApi()) {
+  if (enabled) {
+    if (!api.permissions.addHostAccessRequest || !api.permissions.removeHostAccessRequest) return false;
+    if (!await api.permissions.request(TAB_ACCESS)) return false;
+  }
+  await api.storage.local.set({ [SITE_REQUESTS_KEY]: enabled });
+  if (!enabled) {
+    await api.permissions.remove(TAB_ACCESS);
+    if (await api.permissions.contains(TAB_ACCESS)) throw new Error('Automatic requests are off. Remove the remaining tab permission in the browser extensions manager.');
+  }
+  return true;
 }
 export async function getLearningExclusions(api = browserApi()): Promise<Set<string>> {
   return learningExclusions(await api.storage.local.get(null));
@@ -90,9 +108,10 @@ export async function resetLocalData(api = browserApi()): Promise<void> {
   if (!await api.runtime.sendMessage({ type: 'lazywords:set-persistent-learning', enabled: false })) {
     throw new Error('Unable to pause saved learning. LazyWords stays paused so you can retry the reset.');
   }
-  const { origins = [] } = await api.permissions.getAll();
-  if (origins.length) await api.permissions.remove({ origins });
-  if ((await api.permissions.getAll()).origins?.length) {
+  const { origins = [], permissions = [] } = await api.permissions.getAll();
+  if (origins.length || permissions.includes('tabs')) await api.permissions.remove({ origins, ...(permissions.includes('tabs') ? TAB_ACCESS : {}) });
+  const remaining = await api.permissions.getAll();
+  if (remaining.origins?.length || remaining.permissions?.includes('tabs')) {
     throw new Error('The browser kept a site permission. LazyWords stays paused. Remove that access in the extensions manager and retry.');
   }
   await api.storage.local.clear();

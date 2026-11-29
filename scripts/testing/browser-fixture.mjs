@@ -118,14 +118,19 @@ function setStorage(worker, values) {
   return worker.evaluate('chrome.storage.local.set(' + JSON.stringify(values) + ')');
 }
 
-async function startBrowser(executable, work, port, pregrant, report) {
+async function startBrowser(executable, work, port, pregrant, report, tabMetadata = false) {
   const extension = resolve(work, 'extension');
   const profile = resolve(work, 'profile');
   await cp(resolve('dist'), extension, { recursive: true });
   const path = resolve(extension, 'manifest.json');
   const manifest = JSON.parse(await readFile(path, 'utf8'));
   assert.equal(manifest.host_permissions, undefined);
-  if (pregrant) await writeFile(path, JSON.stringify({ ...manifest, host_permissions: [pregrant + '/*'] }));
+  if (pregrant) manifest.host_permissions = [pregrant + '/*'];
+  if (tabMetadata) {
+    manifest.permissions.push('tabs');
+    delete manifest.optional_permissions;
+  }
+  if (pregrant || tabMetadata) await writeFile(path, JSON.stringify(manifest));
   const launcher = fileURLToPath(new URL('./private-desktop.py', import.meta.url));
   const child = spawn('python', [launcher, String(process.pid), executable, '--headless=new',
     '--disable-background-networking', '--no-first-run', '--no-default-browser-check', '--no-proxy-server',
@@ -384,10 +389,11 @@ async function verifySettingsTab(browser, worker) {
 
 const executable = process.argv[2];
 const liveWordCounter = process.argv[3] === '--wordcounter';
+const accessRequest = process.argv[3] === '--access-request';
 const docsScreenReader = process.argv[3] === '--docs-screen-reader';
 const docsInsertion = process.argv[3] === '--docs-insertion';
 const docsProbe = process.argv[3] === '--docs-probe' || docsScreenReader || docsInsertion;
-if (process.argv[3] && !liveWordCounter && !docsProbe) throw new Error('Unknown browser fixture mode.');
+if (process.argv[3] && !liveWordCounter && !docsProbe && !accessRequest) throw new Error('Unknown browser fixture mode.');
 if (process.platform !== 'win32' || !executable) {
   throw new Error('Pass the path to a Chromium test browser executable on Windows.');
 }
@@ -406,7 +412,30 @@ try {
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
   const port = server.address().port;
   const wordCounter = 'https://wordcounter.net';
-  const cases = docsProbe ? [['docs', null, async (browser, _worker, version) => {
+  const cases = accessRequest ? [['access-request', null, async (browser, worker, version) => {
+    const tab = await openTarget(browser, origin + '/access-request');
+    await tab.send('Page.bringToFront');
+    await waitFor(() => tab.evaluate('document.querySelector("input") !== null'), 'site request fixture');
+    const supported = await worker.evaluate('typeof chrome.permissions.addHostAccessRequest === "function" && typeof chrome.permissions.removeHostAccessRequest === "function"');
+    const pending = () => worker.evaluate('chrome.storage.session.get("site-requests:v1:active").then(data => data["site-requests:v1:active"])');
+    assert.equal(await pending(), undefined);
+    await setStorage(worker, { 'site-requests:v1:enabled': true });
+    if (supported) {
+      const offered = () => worker.evaluate('chrome.storage.session.get("site-requests:v1:offered").then(data => data["site-requests:v1:offered"])');
+      await waitFor(async () => (await offered())?.includes(origin), 'Chrome host-access request');
+      assert.equal((await pending()).origin, origin);
+    } else {
+      await delay(200);
+      assert.equal(await pending(), undefined);
+    }
+    assert.deepEqual((await worker.evaluate('chrome.permissions.getAll()')).origins ?? [], []);
+    await typePrefix(tab);
+    await delay(150);
+    assert.equal(await tab.evaluate(overlay), false);
+    await setStorage(worker, { 'site-requests:v1:enabled': false });
+    await waitFor(async () => !await pending(), 'site request cancellation');
+    console.log(version + (supported ? ' registered and canceled a browser-native access request without granting it.' : ' lacks the automatic request API and kept manual authorization.'));
+  }]] : docsProbe ? [['docs', null, async (browser, _worker, version) => {
     const address = new URL(process.env.LAZYWORDS_DEV_DOC);
     assert.equal(address.origin, 'https://docs.google.com');
     assert.match(address.pathname, /^\/document\/d\/[A-Za-z0-9_-]+\/edit$/);
@@ -626,7 +655,7 @@ try {
   ];
   const failures = [];
   for (const [name, pregrant, report] of cases) {
-    try { await startBrowser(resolve(executable), resolve(work, name), port, pregrant, report); }
+    try { await startBrowser(resolve(executable), resolve(work, name), port, pregrant, report, accessRequest); }
     catch (error) { failures.push(error); }
   }
   if (failures.length) throw new AggregateError(failures, 'One or more private browser fixtures failed.');

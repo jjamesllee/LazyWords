@@ -18,6 +18,7 @@ assert.equal(manifest.content_scripts, undefined);
 assert.equal(manifest.incognito, 'not_allowed');
 assert.equal(manifest.options_ui.open_in_tab, true);
 assert.deepEqual(manifest.permissions, ['storage', 'activeTab', 'scripting']);
+assert.deepEqual(manifest.optional_permissions, ['tabs']);
 assert.deepEqual(manifest.optional_host_permissions, ['https://*/*', 'http://*/*']);
 
 const required = new Set([

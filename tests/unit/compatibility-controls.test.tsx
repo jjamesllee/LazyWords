@@ -6,17 +6,25 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 let root: Root | undefined;
 afterEach(async () => { if (root) await act(async () => root!.unmount()); root = undefined; vi.unstubAllGlobals(); });
-async function setup(legacy = false, section = 'websites') {
+async function setup(legacy = false, section = 'websites', supportsSiteRequests = false) {
   document.body.innerHTML = '<div id="root"></div>';
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const data: Record<string, unknown> = legacy ? { 'site:v1:https://docs.google.com': { enabled: true, paused: false } } : {};
   const granted = new Set(legacy ? ['https://docs.google.com/*'] : []);
+  const optional = new Set<string>();
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach(fn => fn());
   const event = { addListener: (fn: () => void) => listeners.add(fn), removeListener: (fn: () => void) => listeners.delete(fn) };
   const api = {
     storage: { local: { get: async () => ({ ...data }), set: vi.fn(async (values: Record<string, unknown>) => { Object.assign(data, values); notify(); }), remove: async (key: string) => { delete data[key]; notify(); } }, onChanged: event },
-    permissions: { contains: async ({ origins }: { origins: string[] }) => origins.every(origin => granted.has(origin)), request: vi.fn(async () => true), remove: vi.fn(async ({ origins }: { origins: string[] }) => { origins.forEach(origin => granted.delete(origin)); return true; }), onAdded: event, onRemoved: event },
+    permissions: {
+      contains: async ({ origins = [], permissions = [] }: { origins?: string[]; permissions?: string[] }) => origins.every(origin => granted.has(origin)) && permissions.every(permission => optional.has(permission)),
+      request: vi.fn(async ({ permissions = [] }: { permissions?: string[] }) => { permissions.forEach(permission => optional.add(permission)); return true; }),
+      remove: vi.fn(async ({ origins = [], permissions = [] }: { origins?: string[]; permissions?: string[] }) => {
+        origins.forEach(origin => granted.delete(origin)); permissions.forEach(permission => optional.delete(permission)); return true;
+      }), onAdded: event, onRemoved: event,
+      ...(supportsSiteRequests ? { addHostAccessRequest: async () => {}, removeHostAccessRequest: async () => {} } : {}),
+    },
     tabs: { query: async () => [{ url: 'https://docs.google.com/document/d/dummy/edit' }] }, runtime: { openOptionsPage: async () => {} },
   };
   vi.stubGlobal('chrome', api); root = createRoot(document.getElementById('root')!);
@@ -24,6 +32,20 @@ async function setup(legacy = false, section = 'websites') {
   await act(async () => document.getElementById('settings-tab-' + section)?.click());
   return { api, data };
 }
+
+it('asks for optional tab metadata only when automatic requests are enabled and removes it on opt-out', async () => {
+  const { api, data } = await setup(false, 'websites', true);
+  const toggle = [...document.querySelectorAll('label')].find(label => label.textContent?.includes('Suggest website access automatically'))?.querySelector('input');
+  expect(toggle?.checked).toBe(false);
+  expect(api.permissions.request).not.toHaveBeenCalled();
+  await act(async () => toggle!.click());
+  expect(api.permissions.request).toHaveBeenCalledWith({ permissions: ['tabs'] });
+  expect(data['site-requests:v1:enabled']).toBe(true);
+  expect(toggle?.checked).toBe(true);
+  await act(async () => toggle!.click());
+  expect(api.permissions.remove).toHaveBeenCalledWith({ permissions: ['tabs'] });
+  expect(toggle?.checked).toBe(false);
+});
 function docsRow() { return Array.from(document.querySelectorAll<HTMLElement>('.site')).find(row => row.querySelector('strong')?.textContent === 'https://docs.google.com')!; }
 it('shows Docs unavailable separately from consent and disables its authorization action', async () => {
   const { api } = await setup(); const row = docsRow();

@@ -3,18 +3,22 @@ import { siteOrigin } from '../shared/sites';
 import { isChatLocation, learningExclusionPrefix } from '../shared/learning-scope';
 import { createPersonalizationStore } from './personalization';
 import { planRegistrations, type ContentRegistration, type InstalledRegistration } from './registrations';
+import { createSiteRequests, type SiteRequestApi } from './site-requests';
+import { SITE_REQUESTS_KEY, type PermissionSelection } from '../shared/site-requests';
 type Event<T> = { addListener(listener: T): void };
 type Tab = { id?: number; url?: string; incognito?: boolean };
 type Sender = { id?: string; url?: string; frameId?: number; tab?: Tab };
 type Api = {
-  storage: { local: { get(keys: null | string[]): Promise<Record<string, unknown>>; set(values: Record<string, unknown>): Promise<void> }; onChanged: Event<(changes?: object) => void> };
-  permissions: { contains(p: { origins: string[] }): Promise<boolean>; onAdded: Event<() => void>; onRemoved: Event<() => void> };
+  storage: SiteRequestApi['storage'] & { local: { get(keys: null | string[]): Promise<Record<string, unknown>> }; onChanged: Event<(changes?: object, area?: string) => void> };
+  permissions: SiteRequestApi['permissions'] & { onAdded: Event<(selection?: PermissionSelection) => void>; onRemoved: Event<() => void> };
   scripting: { getRegisteredContentScripts(): Promise<InstalledRegistration[]>; unregisterContentScripts(p: { ids: string[] }): Promise<void>; registerContentScripts(p: ContentRegistration[]): Promise<void>; executeScript(p: { target: { tabId: number }; files: string[] }): Promise<unknown> };
-  tabs: { query(q: object): Promise<Tab[]>; sendMessage(id: number, message: unknown): Promise<unknown>; onUpdated: Event<(id: number, change: { status?: string }) => void> };
+  tabs: { query(q: object): Promise<Tab[]>; sendMessage(id: number, message: unknown): Promise<unknown>; onUpdated: Event<(id: number, change: { status?: string; url?: string }) => void>; onActivated?: Event<(info: { tabId: number }) => void>; onRemoved?: Event<(tabId: number) => void> };
+  windows?: { onFocusChanged: Event<() => void> };
   runtime: { id: string; getURL(path: string): string; onInstalled: Event<() => void>; onStartup: Event<() => void>; onMessage: Event<(message: unknown, sender: Sender, respond: (value: boolean) => void) => boolean | undefined> };
 };
 const api = (globalThis as typeof globalThis & { chrome: Api }).chrome;
 const personalization = createPersonalizationStore(api.storage.local);
+const siteRequests = createSiteRequests(api);
 async function authorize(url: string | undefined, incognito = false, autocorrectOnly = false, learning = false) {
   const origin = url && siteOrigin(url);
   if (!origin || !supportsOrigin(origin) || incognito) return false;
@@ -72,14 +76,28 @@ api.runtime.onMessage.addListener((message, sender, respond) => {
   void operation.then(respond, () => respond(false));
   return true;
 });
-api.storage.onChanged.addListener(changes => {
+api.storage.onChanged.addListener((changes, area) => {
+  if (area && area !== 'local') return;
   if (!changes || Object.keys(changes).some(key => key.startsWith('site:v1:') ||
-    ['setting:v1:enabled', 'setting:v1:autocomplete', 'setting:v1:autocorrect'].includes(key))) reconcile();
+    ['setting:v1:enabled', 'setting:v1:autocomplete', 'setting:v1:autocorrect', SITE_REQUESTS_KEY].includes(key))) {
+    reconcile();
+    siteRequests.refresh();
+  }
 });
-api.permissions.onAdded.addListener(() => reconcile());
-api.permissions.onRemoved.addListener(() => reconcile());
+api.permissions.onAdded.addListener(selection => {
+  if (selection) siteRequests.granted(selection);
+  reconcile();
+});
+api.permissions.onRemoved.addListener(() => { reconcile(); siteRequests.refresh(); });
+api.tabs.onActivated?.addListener(({ tabId }) => siteRequests.refresh(tabId));
+api.tabs.onUpdated.addListener((tabId, change) => {
+  if (change.status === 'complete' || change.url) siteRequests.refresh(tabId);
+});
+api.tabs.onRemoved?.addListener(() => siteRequests.refresh());
+api.windows?.onFocusChanged.addListener(() => siteRequests.refresh());
 api.runtime.onInstalled.addListener(() => reconcile(true));
 api.runtime.onStartup.addListener(() => reconcile());
 // Registered scripts handle new documents without restarting other tabs.
 // Global reconciliation still repairs registrations on worker startup and permission changes.
 reconcile();
+siteRequests.refresh();

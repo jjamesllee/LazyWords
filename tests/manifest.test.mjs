@@ -12,6 +12,7 @@ test('the MV3 extension has no pregranted page access at installation', () => {
     assert.equal(manifest[key], undefined, `${key} must remain optional`);
   }
   assert.deepEqual(manifest.permissions, ['storage', 'activeTab', 'scripting']);
+  assert.deepEqual(manifest.optional_permissions, ['tabs']);
   assert.deepEqual(manifest.optional_host_permissions, ['https://*/*', 'http://*/*']);
   assert.deepEqual(manifest.background, { service_worker: 'background.js' });
 });

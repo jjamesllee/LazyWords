@@ -1,10 +1,11 @@
 import { siteCompatibility, type SiteCompatibility } from './compatibility';
 import { useEffect, useState, type ReactNode } from 'react';
-import { authorizeSite, authorizeSites, browserApi, currentSite, describeSite, disableSite, getLearningExclusions, getSites, getToggles, pauseSite, removeSite, setLearningExcluded, setToggle, subscribe, TOGGLE_KEYS, type ToggleKey, type Toggles } from '../storage/browser';
+import { authorizeSite, authorizeSites, browserApi, currentSite, describeSite, disableSite, getLearningExclusions, getSiteRequestSetting, getSites, getToggles, pauseSite, removeSite, setLearningExcluded, setSiteRequestSetting, setToggle, subscribe, TOGGLE_KEYS, type ToggleKey, type Toggles } from '../storage/browser';
 import { isChatLocation, learningExclusionPrefix } from './learning-scope';
 import { RECOMMENDED_SITES, siteOrigin } from './sites';
 import type { PredictionDemo } from './PredictionDemo';
 import { SettingsTabs } from './SettingsTabs';
+import { SITE_REQUESTS_KEY } from './site-requests';
 const labels: Record<ToggleKey, string> = { enabled: 'Enable LazyWords', autocomplete: 'Autocomplete', autocorrect: 'Autocorrect', contextAware: 'Context awareness', personalLearning: 'Personal learning (session only)' };
 type Row = { origin: string; state: 'disabled' | 'paused' | 'authorized'; known: boolean; compatibility: SiteCompatibility };
 type DashboardPanels = { predictions: ReactNode; dictionary: ReactNode; statistics: ReactNode; privacy: ReactNode; backup: ReactNode };
@@ -14,22 +15,24 @@ export function Controls({ Practice, panels }: { Practice?: typeof PredictionDem
   const [sites, setSites] = useState<Row[]>([]);
   const [learningExclusions, setLearningExclusions] = useState<Set<string>>(new Set());
   const [custom, setCustom] = useState('');
+  const [siteRequests, setSiteRequests] = useState<Awaited<ReturnType<typeof getSiteRequestSetting>> | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   async function refresh() {
     try {
-      const [settings, preferences, active, exclusions] = await Promise.all([
+      const [settings, preferences, active, exclusions, requests] = await Promise.all([
         getToggles(), getSites(), dashboard ? Promise.resolve(null) : currentSite(), dashboard ? getLearningExclusions() : Promise.resolve(new Set<string>()),
+        dashboard ? getSiteRequestSetting() : Promise.resolve(null),
       ]);
       const origins = dashboard ? [...new Set([...RECOMMENDED_SITES, ...Object.keys(preferences)])] : active ? [active] : [];
       const rows = await Promise.all(origins.map(async origin => ({ origin, state: await describeSite(origin, preferences[origin], settings.enabled), known: Object.hasOwn(preferences, origin), compatibility: siteCompatibility(origin) })));
-      setToggles(settings); setSites(rows); setLearningExclusions(exclusions);
+      setToggles(settings); setSites(rows); setLearningExclusions(exclusions); setSiteRequests(requests);
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Unable to load extension settings.'); }
   }
   useEffect(() => {
     void refresh();
     try {
-      return subscribe(() => { void refresh(); }, changes => TOGGLE_KEYS.some(key => Object.hasOwn(changes, 'setting:v1:' + key))
+      return subscribe(() => { void refresh(); }, changes => Object.hasOwn(changes, SITE_REQUESTS_KEY) || TOGGLE_KEYS.some(key => Object.hasOwn(changes, 'setting:v1:' + key))
         || Object.keys(changes).some(key => key.startsWith('site:v1:') || key.startsWith(learningExclusionPrefix)));
     } catch { return undefined; }
   }, [dashboard]);
@@ -42,6 +45,16 @@ export function Controls({ Practice, panels }: { Practice?: typeof PredictionDem
   function enable(origin: string) { void act(async () => { if (!await authorizeSite(origin)) setMessage('Website permission was not granted.'); }); }
   const pendingSites = sites.filter(row => row.state === 'disabled' && row.compatibility.canAuthorize).map(row => row.origin);
   const websites = <section aria-label="Website permissions"><h2>{dashboard ? 'Websites' : 'Current website'}</h2>
+      {dashboard && siteRequests === 'unavailable' && <p className="note">This browser uses manual website authorization.</p>}
+      {dashboard && siteRequests && siteRequests !== 'unavailable' && <>
+        <label className="toggle"><span>Suggest website access automatically</span>
+          <input type="checkbox" checked={siteRequests === 'enabled'} disabled={busy} onChange={event => {
+            const enabled = event.target.checked;
+            void act(async () => { if (!await setSiteRequestSetting(enabled)) setMessage('Browser permission was not granted.'); });
+          }} />
+        </label>
+        <p className="note">Allows LazyWords to identify the active tab’s website and show the browser’s site-access request. Approve each website before LazyWords runs there.</p>
+      </>}
       {!dashboard && sites.length === 0 && <p className="note">No supported website selected. Open a normal web page to manage its permission.</p>}
       {sites.map(row => <div className="site" key={row.origin}><strong>{row.origin}</strong><span className="tag">Permission: {row.state} · {row.compatibility.label}</span>{!row.compatibility.canAuthorize && <p className="note">{row.compatibility.detail}</p>}<div className="actions">
         {row.state === 'disabled' ? <button disabled={busy || !row.compatibility.canAuthorize} onClick={() => enable(row.origin)}>{row.compatibility.canAuthorize ? 'Authorize' : 'Unavailable'}</button> : <><button disabled={busy} onClick={() => void act(() => disableSite(row.origin))}>Disable</button>{row.compatibility.canAuthorize && <button disabled={busy || !toggles?.enabled} onClick={() => void act(() => pauseSite(row.origin, row.state !== 'paused'))}>{row.state === 'paused' ? 'Resume' : 'Pause'}</button>}</>}

@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "LazyWords",
-  "version": "0.10.6",
+  "version": "0.10.7",
   "description": "Private, local predictive typing. Development preview.",
   "permissions": [
     "storage",
     "activeTab",
     "scripting"
   ],
+  "optional_permissions": ["tabs"],
   "optional_host_permissions": [
     "https://*/*",
     "http://*/*"
