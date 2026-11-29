@@ -77,6 +77,39 @@ describe('website keyboard controller with a DOM', () => {
     await Promise.resolve();
     expect(overlay()).toBeNull();
   });
+  it('offers a textarea completion at a hard line end with later text present, but skips mid-word edits and selections', async () => {
+    await setup();
+    const field = document.createElement('textarea');
+    document.body.append(field);
+    field.value = 'therm\nKeep the following paragraph.';
+    field.focus();
+    const edit = async (start: number, end = start) => {
+      field.setSelectionRange(start, end);
+      field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
+      await vi.advanceTimersByTimeAsync(51);
+    };
+    await edit(4);
+    expect(overlay()).toBeNull();
+    await edit(4, 5);
+    expect(overlay()).toBeNull();
+    await edit(5);
+    expect(overlay()).not.toBeNull();
+    expect(key('Tab').defaultPrevented).toBe(true);
+    expect(nativeInsert).toHaveBeenCalledWith('insertText', false, 'odynamics');
+  });
+  it('shows only the flyout when existing text follows the caret on the same line', async () => {
+    const input = await setup();
+    const shadow = vi.spyOn(Element.prototype, 'attachShadow');
+    input.value = 'therm with surroundings';
+    input.setSelectionRange(5, 5);
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
+    await vi.advanceTimersByTimeAsync(51);
+    const contents = shadow.mock.results.at(-1)?.value as ShadowRoot;
+    expect(contents.querySelector('.lw-ghost')).toBeNull();
+    expect(contents.querySelector('.lw-flyout')?.textContent).toContain('thermodynamics');
+    expect(key('Tab').defaultPrevented).toBe(true);
+    expect(nativeInsert).toHaveBeenCalledWith('insertText', false, 'odynamics');
+  });
   it('Escape removes only the ghost and cancels pending predictions', async () => {
     const input = await setup(); await type(input, 'therm'); expect(overlay()).not.toBeNull();
     expect(key('Escape').defaultPrevented).toBe(true); expect(input.value).toBe('therm'); expect(overlay()).toBeNull(); expect(nativeInsert).not.toHaveBeenCalled();

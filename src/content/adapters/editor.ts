@@ -20,8 +20,11 @@ export function readEditorText(): EditorTextSnapshot | null {
   if (!(editor instanceof HTMLElement)) return null;
   if (editor instanceof HTMLInputElement || editor instanceof HTMLTextAreaElement) {
     const value = readPlainValue(editor);
-    if (value === null || editor.selectionStart !== value.length || editor.selectionEnd !== value.length) return null;
-    return { editor, value, caret: value.length, rich: null };
+    if (value === null) return null;
+    const caret = editor.selectionStart;
+    if (caret === null || caret !== editor.selectionEnd) return null;
+    if (caret !== value.length && !/^[ \n]$/.test(value[caret]!)) return null;
+    return { editor, value, caret, rich: null };
   }
   const rich = readRichEditor(editor);
   return rich ? { editor, value: rich.value, caret: rich.caret, rich } : null;

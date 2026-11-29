@@ -2,7 +2,7 @@
 export const textareaMeasurements = new WeakSet<Node>();
 
 export function measureWrappedLine(
-  field: HTMLTextAreaElement, style: CSSStyleDeclaration, value: string, suffix: string,
+  field: HTMLTextAreaElement, style: CSSStyleDeclaration, value: string, offset: number, suffix: string,
   prefixLength: number, width: number, lineHeight: number, font: string,
 ) {
   // Keep the initial contract to predictable LTR wrapping and measurable line spacing.
@@ -40,16 +40,16 @@ export function measureWrappedLine(
     const box = mirror.getBoundingClientRect();
     const verticalPadding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
     if (Math.abs(field.scrollHeight - Math.max(field.clientHeight, box.height + verticalPadding)) > 1) return null;
-    const first = characterAt(0), caret = caretAt(value.length), word = characterAt(value.length - prefixLength);
+    const first = characterAt(0), caret = caretAt(offset), word = characterAt(offset - prefixLength);
     if (!first?.height || !caret?.height || !word?.height || Math.abs(word.top - caret.top) > 1) return null;
 
     // The browser must keep the existing word in place when the suffix is added.
-    text.data += suffix;
-    const sameCaret = caretAt(value.length), end = caretAt(text.length);
+    text.data = value.slice(0, offset) + suffix + value.slice(offset);
+    const sameCaret = caretAt(offset), end = caretAt(offset + suffix.length);
     if (!sameCaret?.height || !end?.height || Math.abs(sameCaret.top - caret.top) > 1
       || Math.abs(sameCaret.left - caret.left) > 1 || Math.abs(end.top - caret.top) > 1) return null;
 
-    let low = value.lastIndexOf('\n') + 1, high = value.length - prefixLength;
+    let low = value.lastIndexOf('\n', offset - 1) + 1, high = offset - prefixLength;
     while (low < high) {
       const middle = (low + high) >>> 1;
       const point = characterAt(middle);

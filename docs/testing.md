@@ -195,3 +195,7 @@ Use `node scripts/testing/browser-fixture.mjs <browser-executable> --wordcounter
 ### Soft-wrapped textareas, 2026-11-29, v0.10.5
 
 206 automated checks passed. Chrome for Testing 158.0.8127.88 and Opera GX 139.0.6053.63 both passed native Tab acceptance and Undo on a soft-wrapped line, suppression when the suffix itself would wrap, and removal of the temporary layout node. Scroll, formatted Undo, offline operation and learning exclusions passed again. In those runs the local fixture measured p95 of 71.7 ms in Chrome and 75.5 ms in Opera GX across 35 suggestions each. Foreground performance and live editor coverage remain separate release gates.
+
+### In-draft insertion, 2026-11-29, v0.10.8
+
+In the isolated Chrome for Testing 158.0.8127.88 and Opera GX 139.0.6053.63 fixtures, Tab inserted only the suffix before existing words in a single-line input and before a subsequent paragraph in a wrapped textarea. Native Undo restored the exact original draft. Unit tests verify selection and mid-word suppression and confirm existing right-side text is never covered by an inline ghost. Fixture p95 was 78.0 ms in Chrome and 137.1 ms in Opera GX. Live coverage and foreground timing remain open.

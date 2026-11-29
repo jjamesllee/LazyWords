@@ -353,6 +353,35 @@ async function verifyEditorsAndLearning(browser, worker) {
   await delay(180);
   assert.equal(await writing.evaluate(overlay), false, 'A suffix that would wrap must stay hidden.');
 
+  const following = '\nThe next paragraph stays unchanged.';
+  await writing.evaluate(`(() => {
+    const field = ${textArea};
+    field.style.width = '230px';
+    field.value = ${JSON.stringify(wrappedText + following)};
+    field.setSelectionRange(${wrappedText.length}, ${wrappedText.length});
+    field.scrollTop = 0;
+  })()`);
+  await press(writing, 'm', 'KeyM', 77, 'm');
+  await waitFor(() => writing.evaluate(overlay), 'completion before an existing paragraph');
+  await press(writing, 'Tab', 'Tab', 9);
+  assert.equal(await writing.evaluate(textArea + '.value'), wrappedText + 'modynamics' + following);
+  await press(writing, 'z', 'KeyZ', 90, undefined, 2);
+  assert.equal(await writing.evaluate(textArea + '.value'), wrappedText + 'm' + following);
+
+  await writing.evaluate(`(() => {
+    const field = document.querySelector('input[type=text]');
+    field.value = 'ther next words stay unchanged';
+    field.scrollIntoView({ block: 'center' });
+    field.focus();
+    field.setSelectionRange(4, 4);
+  })()`);
+  await press(writing, 'm', 'KeyM', 77, 'm');
+  await waitFor(() => writing.evaluate(overlay), 'completion before existing words on the same line');
+  await press(writing, 'Tab', 'Tab', 9);
+  assert.equal(await writing.evaluate(inputValue), 'thermodynamics next words stay unchanged');
+  await press(writing, 'z', 'KeyZ', 90, undefined, 2);
+  assert.equal(await writing.evaluate(inputValue), 'therm next words stay unchanged');
+
   const editor = 'document.querySelector("[aria-label=Draft]")';
   await writing.evaluate(`(() => { const rich = ${editor}; rich.focus(); const node = rich.querySelector("i").firstChild; getSelection().collapse(node, node.length); })()`);
   await press(writing, 'o', 'KeyO', 79, 'o');
@@ -650,7 +679,7 @@ try {
       console.log(version + ' two pre-opened fixture tabs passed enable, resize, acceptance, undo, pause, resume and disable, including a translated field.');
       console.log(version + ' completed offline with no HTTP activity from the observed tab and worker. ' + JSON.stringify(measurements));
       await verifyEditorsAndLearning(browser, worker);
-      console.log(version + ' passed wrapped and scrolled textarea undo, formatted undo, and protected learning exclusions.');
+      console.log(version + ' passed wrapped, scrolled and in-draft textarea undo, formatted undo, and protected learning exclusions.');
     }],
   ];
   const failures = [];

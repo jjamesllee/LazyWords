@@ -40,7 +40,7 @@ it('uses computed borders, not an input clientLeft that already includes padding
   textarea.scrollTop = 60;
   expect(placementFor({ ...snapshot, editor: textarea, value: 'hello\ntherm', caret: 11 }, 'odynamics')).toBeNull();
   textarea.scrollTop = 0;
-  expect(placementFor({ ...snapshot, editor: textarea, value: 'x'.repeat(100) + '\ntherm' }, 'odynamics')).toBeNull();
+  expect(placementFor({ ...snapshot, editor: textarea, value: 'x'.repeat(100) + '\ntherm', caret: 106 }, 'odynamics')).toBeNull();
   vi.mocked(textarea.getBoundingClientRect).mockReturnValue(new DOMRect(20, innerHeight - 15, 480, innerHeight));
   expect(placementFor({ ...snapshot, editor: textarea }, 'odynamics')).toBeNull();
 });

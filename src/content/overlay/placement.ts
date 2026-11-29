@@ -1,8 +1,9 @@
 import type { EditorSnapshot } from '../adapters/editor';
 import { richCaretRect } from '../adapters/rich-text';
 import { measureWrappedLine } from './textarea-wrap';
+import { flyoutBounds } from './flyout';
 
-export type Placement = { left: number; lineLeft: number; wordLeft: number; top: number; lineHeight: number; font: string; color: string; lineStart?: number };
+export type Placement = { left: number; lineLeft: number; wordLeft: number; top: number; lineHeight: number; font: string; color: string; lineStart?: number; flyoutOnly?: boolean };
 
 let measurementContext: CanvasRenderingContext2D | null = null;
 
@@ -39,7 +40,9 @@ export function placementFor(snapshot: EditorSnapshot, suffix: string): Placemen
   const context = measurementContext ??= document.createElement('canvas').getContext('2d');
   if (!context) return null;
   context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  const width = context.measureText(suffix).width;
+  const flyoutOnly = !snapshot.rich && snapshot.value[snapshot.caret] === ' ';
+  const visibleSuffix = flyoutOnly ? '' : suffix;
+  const width = context.measureText(visibleSuffix).width;
   let left: number, lineLeft: number, top: number;
   let lineStart: number | undefined;
   const prefix = snapshot.choices[0]?.prefix ?? '';
@@ -56,7 +59,7 @@ export function placementFor(snapshot: EditorSnapshot, suffix: string): Placemen
     const scrollTop = textarea ? element.scrollTop : 0;
     // A scrolled control needs an exact line height. A font-based estimate would drift.
     if (scrollTop && style.lineHeight === 'normal') return null;
-    const lines = snapshot.value.split('\n');
+    const lines = snapshot.value.slice(0, snapshot.caret).split('\n');
     const currentLine = lines.at(-1)!;
     let offset = context.measureText(currentLine).width;
     const horizontalPadding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
@@ -66,7 +69,7 @@ export function placementFor(snapshot: EditorSnapshot, suffix: string): Placemen
       : rect.width - borderWidth - horizontalPadding;
     let row = lines.length - 1;
     if (textarea && (offset > available || lines.slice(0, -1).some(line => context.measureText(line).width > available))) {
-      const wrapped = measureWrappedLine(element, style, snapshot.value, suffix, prefix.length, available, lineHeight, context.font);
+      const wrapped = measureWrappedLine(element, style, snapshot.value, snapshot.caret, visibleSuffix, prefix.length, available, lineHeight, context.font);
       if (!wrapped) return null;
       ({ start: lineStart, offset, row } = wrapped);
     }
@@ -88,6 +91,7 @@ export function placementFor(snapshot: EditorSnapshot, suffix: string): Placemen
     if (vertical && (top < bounds.top || top + lineHeight > bounds.bottom)) return null;
   }
   const wordLeft = left - context.measureText(prefix).width;
+  if (flyoutOnly && !flyoutBounds(wordLeft, top, lineHeight, snapshot.choices.length, innerWidth, innerHeight)) return null;
   return { left, lineLeft, wordLeft, top, lineHeight, font: context.font, color: style.color,
-    ...(lineStart === undefined ? {} : { lineStart }) };
+    ...(lineStart === undefined ? {} : { lineStart }), ...(flyoutOnly ? { flyoutOnly } : {}) };
 }
