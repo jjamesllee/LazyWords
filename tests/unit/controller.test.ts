@@ -65,6 +65,18 @@ describe('website keyboard controller with a DOM', () => {
     await vi.advanceTimersByTimeAsync(51);
     expect(overlay()).not.toBeNull();
   });
+  it('retains a current suggestion through unrelated page updates and clears on an editor capability change', async () => {
+    const input = await setup();
+    await type(input, 'therm');
+    const visible = overlay();
+    expect(visible).not.toBeNull();
+    document.body.append(document.createElement('aside'));
+    await Promise.resolve();
+    expect(overlay()).toBe(visible);
+    input.readOnly = true;
+    await Promise.resolve();
+    expect(overlay()).toBeNull();
+  });
   it('Escape removes only the ghost and cancels pending predictions', async () => {
     const input = await setup(); await type(input, 'therm'); expect(overlay()).not.toBeNull();
     expect(key('Escape').defaultPrevented).toBe(true); expect(input.value).toBe('therm'); expect(overlay()).toBeNull(); expect(nativeInsert).not.toHaveBeenCalled();

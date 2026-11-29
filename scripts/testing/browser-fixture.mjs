@@ -101,13 +101,17 @@ async function press(tab, key, code, windowsVirtualKeyCode, text, modifiers = 0)
   await tab.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode, modifiers });
 }
 
-async function typePrefix(tab, prefix = 'therm') {
-  await tab.send('Page.bringToFront');
-  await tab.evaluate('(() => { const field = document.querySelector("input[type=text]"); field.value = ""; field.focus(); })()');
+async function typeText(tab, prefix) {
   for (const letter of prefix) {
     const code = letter === ' ' ? 'Space' : 'Key' + letter.toUpperCase();
     await press(tab, letter, code, letter.toUpperCase().charCodeAt(0), letter);
   }
+}
+
+async function typePrefix(tab, prefix = 'therm') {
+  await tab.send('Page.bringToFront');
+  await tab.evaluate('(() => { const field = document.querySelector("input[type=text]"); field.value = ""; field.focus(); })()');
+  await typeText(tab, prefix);
 }
 
 function setStorage(worker, values) {
@@ -121,7 +125,7 @@ async function startBrowser(executable, work, port, pregrant, report) {
   const path = resolve(extension, 'manifest.json');
   const manifest = JSON.parse(await readFile(path, 'utf8'));
   assert.equal(manifest.host_permissions, undefined);
-  if (pregrant) await writeFile(path, JSON.stringify({ ...manifest, host_permissions: [origin + '/*'] }));
+  if (pregrant) await writeFile(path, JSON.stringify({ ...manifest, host_permissions: [pregrant + '/*'] }));
   const launcher = fileURLToPath(new URL('./private-desktop.py', import.meta.url));
   const child = spawn('python', [launcher, String(process.pid), executable, '--headless=new',
     '--disable-background-networking', '--no-first-run', '--no-default-browser-check', '--no-proxy-server',
@@ -255,13 +259,17 @@ async function verifyLifecycle(browser, worker) {
 }
 
 async function verifyEditorsAndLearning(browser, worker) {
-  const writing = await openTarget(browser, origin + '/writing');
   await setStorage(worker, {
     ['site:v1:' + origin]: { enabled: true },
     'setting:v1:persistentLearning': true,
   });
+  await waitFor(async () => (await worker.evaluate('chrome.scripting.getRegisteredContentScripts()')).length === 1, 'writing site registration');
+  const writing = await openTarget(browser, origin + '/writing');
   await waitFor(() => writing.evaluate('document.readyState === "complete"'), 'writing fixture');
   await delay(950);
+  await typePrefix(writing);
+  await waitFor(() => writing.evaluate(overlay), 'writing controller readiness');
+  await press(writing, 'End', 'End', 35);
 
   const learning = () => worker.evaluate('chrome.storage.local.get("personalization:v1").then(data => data["personalization:v1"])');
   await typePrefix(writing, 'thermal ');
@@ -348,6 +356,9 @@ async function verifySettingsTab(browser, worker) {
 }
 
 const executable = process.argv[2];
+const liveWordCounter = process.argv[3] === '--wordcounter';
+const docsProbe = process.argv[3] === '--docs-probe';
+if (process.argv[3] && !liveWordCounter && !docsProbe) throw new Error('Unknown browser fixture mode.');
 if (process.platform !== 'win32' || !executable) {
   throw new Error('Pass the path to a Chromium test browser executable on Windows.');
 }
@@ -365,14 +376,123 @@ assert.ok(basename(work).startsWith('lazywords-fixture-'));
 try {
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
   const port = server.address().port;
-  const cases = [
-    ['clean', false, async (browser, worker, version) => {
+  const wordCounter = 'https://wordcounter.net';
+  const cases = docsProbe ? [['docs', null, async (browser, _worker, version) => {
+    const address = new URL(process.env.LAZYWORDS_DEV_DOC);
+    assert.equal(address.origin, 'https://docs.google.com');
+    assert.match(address.pathname, /^\/document\/d\/[A-Za-z0-9_-]+\/edit$/);
+    const tab = await openTarget(browser, 'about:blank');
+    await tab.send('Page.bringToFront');
+    await tab.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 960, deviceScaleFactor: 1, mobile: false });
+    const navigation = await tab.send('Page.navigate', { url: address.href });
+    assert.equal(navigation.errorText, undefined, 'Google Docs navigation failed.');
+    await waitFor(() => tab.evaluate('location.protocol === "https:" && document.readyState === "complete"'), 'Google Docs navigation', 20000);
+    await waitFor(() => tab.evaluate('document.querySelectorAll(\'[role="treeitem"]\').length >= 6'), 'Google Docs tab list', 20000);
+    const state = await tab.evaluate(`(() => {
+      const items = [...document.querySelectorAll('[role="treeitem"], [role="tab"], [aria-label="Tab 6"], [title="Tab 6"]')];
+      const matches = items.filter(item => item.getAttribute('aria-label') === 'Tab 6' || item.getAttribute('title') === 'Tab 6' || item.textContent.trim() === 'Tab 6');
+      return { editorOrigin: location.origin === 'https://docs.google.com', signedInRedirect: location.origin === 'https://accounts.google.com',
+        treeItems: items.length, targetTab: matches.map(item => [item.tagName, item.getAttribute('role'), item.getAttribute('aria-selected'), item.getAttribute('aria-current')]),
+        tabListControl: Boolean(document.querySelector('[aria-label="Show tabs & outlines"], [aria-label="Show document tabs"]')) };
+    })()`);
+    console.log(version, state);
+    assert.equal(state.editorOrigin, true);
+    assert.equal(state.targetTab.length, 1, 'Expected exactly one Tab 6 tree item.');
+    const selected = await tab.evaluate(`(() => {
+      const item = [...document.querySelectorAll('[role="treeitem"]')].find(item => item.getAttribute('aria-label') === 'Tab 6' || item.getAttribute('title') === 'Tab 6' || item.textContent.trim() === 'Tab 6');
+      if (!item) return false;
+      item.click();
+      return true;
+    })()`);
+    assert.equal(selected, true);
+    await waitFor(() => tab.evaluate('new URL(location.href).searchParams.has("tab")'), 'Tab 6 navigation');
+    const editor = await tab.evaluate(`(() => {
+      const rows = [...document.querySelectorAll('[role="treeitem"]')];
+      const item = rows.find(item => item.getAttribute('aria-label') === 'Tab 6' || item.getAttribute('title') === 'Tab 6' || item.textContent.trim() === 'Tab 6');
+      const controls = [...document.querySelectorAll('input,textarea,[contenteditable]')];
+      return { targetExists: Boolean(item), targetState: item ? [item.className, item.getAttribute('aria-selected'), item.getAttribute('aria-current')] : [],
+        otherTabActive: rows.some(row => row !== item && (row.getAttribute('aria-selected') === 'true' || row.getAttribute('aria-current') === 'true')),
+        visibleCanvases: [...document.querySelectorAll('canvas')].filter(canvas => canvas.getBoundingClientRect().width > 0).length,
+        editableControls: controls.filter(control => control.isContentEditable || control instanceof HTMLTextAreaElement).length,
+        editToolbar: Boolean(document.querySelector('[aria-label="Editing"], [title="Editing"]')),
+        inputFrames: [...document.querySelectorAll('iframe')].filter(frame => frame.classList.contains('docs-texteventtarget-iframe')).map(frame => {
+          const box = frame.getBoundingClientRect();
+          return { width: box.width, height: box.height, visible: getComputedStyle(frame).visibility === 'visible',
+            hasEditable: Boolean(frame.contentDocument?.querySelector('[contenteditable="true"]')) };
+        }) };
+    })()`);
+    console.log(editor);
+    assert.equal(editor.targetState[1], 'true', 'Tab 6 must be the selected document tab.');
+    assert.equal(editor.otherTabActive, false);
+    const point = await waitFor(() => tab.evaluate(`(() => {
+      for (const canvas of document.querySelectorAll('canvas')) {
+        const box = canvas.getBoundingClientRect();
+        const left = Math.max(0, box.left), top = Math.max(0, box.top);
+        const width = Math.min(innerWidth, box.right) - left, height = Math.min(innerHeight, box.bottom) - top;
+        if (width < 200 || height < 200) continue;
+        const x = Math.round(left + width / 3), y = Math.round(top + height / 3);
+        if (document.elementFromPoint(x, y)?.closest('.kix-appview-editor')) return { x, y };
+      }
+      return null;
+    })()`), 'visible Tab 6 editor surface');
+    assert.ok(point, 'No visible Tab 6 canvas point.');
+    await tab.send('Input.dispatchMouseEvent', { ...point, type: 'mousePressed', button: 'left', clickCount: 1 });
+    await tab.send('Input.dispatchMouseEvent', { ...point, type: 'mouseReleased', button: 'left', clickCount: 1 });
+    console.log(await tab.evaluate(`(() => {
+      const frame = document.querySelector('iframe.docs-texteventtarget-iframe');
+      const selection = frame?.contentDocument?.getSelection();
+      const caret = [...document.querySelectorAll('.kix-cursor-caret')].find(node => node.getBoundingClientRect().height > 0);
+      const undo = document.getElementById('undo');
+      return { inputFrameFocused: Boolean(frame && document.activeElement === frame), frameSelectionCollapsed: selection?.isCollapsed,
+        frameSelectionHasTextAnchor: selection?.anchorNode?.nodeType === Node.TEXT_NODE,
+        overlayCaretVisible: Boolean(caret), writableBridge: frame?.contentDocument?.activeElement?.isContentEditable === true,
+        undoControl: undo ? { ariaDisabled: undo.getAttribute('aria-disabled'), disabled: undo.hasAttribute('disabled') } : null };
+    })()`));
+  }]] : liveWordCounter ? [['wordcounter', wordCounter, async (browser, worker, version) => {
+    await setStorage(worker, { ['site:v1:' + wordCounter]: { enabled: true, paused: false } });
+    await waitFor(async () => (await worker.evaluate('chrome.scripting.getRegisteredContentScripts()')).length === 1, 'WordCounter registration');
+    const tab = await openTarget(browser, wordCounter);
+    await tab.send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false });
+    await tab.send('Page.bringToFront');
+    await tab.send('Runtime.enable');
+    const contextId = await waitFor(() => tab.isolatedContext(), 'WordCounter content script', 20000);
+    await waitFor(() => tab.evaluate('typeof globalThis.__lazywordsStart === "function"', contextId), 'WordCounter controller');
+    const field = 'document.querySelector("textarea#box")';
+    await waitFor(() => tab.evaluate(`location.origin === ${JSON.stringify(wordCounter)} && ${field}?.clientWidth > 0`), 'WordCounter writing field', 20000);
+    await delay(500);
+    assert.equal(await tab.evaluate(`${field}.value`), '', 'Expected a blank editor in the disposable profile.');
+    await tab.evaluate(`${field}.focus()`);
+    assert.equal(await tab.evaluate(`document.activeElement === ${field}`), true);
+    await typeText(tab, 'therm');
+    assert.equal(await tab.evaluate(`${field}.value`), 'therm');
+    try { await waitFor(() => tab.evaluate(overlay), 'WordCounter suggestion'); }
+    catch (error) {
+      console.error({ authorized: await tab.evaluate('chrome.runtime.sendMessage({ type: "lazywords:authorize" })', contextId) });
+      console.error(await tab.evaluate(`(() => {
+        const field = ${field};
+        const style = getComputedStyle(field);
+        return { focused: document.activeElement === field, caretAtEnd: field.selectionEnd === field.value.length,
+          visibility: document.visibilityState, box: field.getBoundingClientRect().toJSON(),
+          viewport: [innerWidth, innerHeight], zoom: style.zoom, align: style.textAlign,
+          direction: style.direction, transform: style.transform, indent: style.textIndent,
+          lineHeight: style.lineHeight, scroll: [field.scrollLeft, field.scrollTop],
+          spelling: field.getAttribute('autocomplete'), labelCount: field.labels.length };
+      })()`));
+      throw error;
+    }
+    await press(tab, 'Tab', 'Tab', 9);
+    assert.equal(await tab.evaluate(`${field}.value`), 'thermodynamics');
+    await press(tab, 'z', 'KeyZ', 90, undefined, 2);
+    assert.equal(await tab.evaluate(`${field}.value`), 'therm');
+    console.log(version + ' passed WordCounter suggestion, Tab acceptance and native undo.');
+  }]] : [
+    ['clean', null, async (browser, worker, version) => {
       const permissions = await worker.evaluate('chrome.permissions.getAll()');
       assert.deepEqual(permissions.origins ?? [], []);
       await verifySettingsTab(browser, worker);
       console.log(version + ' unmodified startup has no host access. Settings reused one tab in its browser window.');
     }],
-    ['scoped', true, async (browser, worker, version) => {
+    ['scoped', origin, async (browser, worker, version) => {
       const measurements = await verifyLifecycle(browser, worker);
       console.log(version + ' two pre-opened fixture tabs passed enable, resize, acceptance, undo, pause, resume and disable, including a translated field.');
       console.log(version + ' completed offline with no HTTP activity from the observed tab and worker. ' + JSON.stringify(measurements));

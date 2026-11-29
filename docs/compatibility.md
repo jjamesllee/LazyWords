@@ -1,13 +1,14 @@
 # Browser and editor compatibility
 
-Status 2026-11-25, v0.0.47. The development extension was tested in disposable Edge, Opera GX and Chrome for Testing profiles with local fixture pages. Fixture grants are distinct from the standard browser consent flow.
+Status 2026-11-29, v0.10.4. The development extension was tested in disposable Edge, Opera GX and Chrome for Testing profiles. Test-only grants are distinct from the standard browser consent flow.
 
 | Target | Status |
 |---|---|
 | Chrome | Chrome for Testing 158.0.8127.88 tested installed with exact development build for startup and reset, and a fixture pregrant for live settings, autocomplete, autocorrect and generic rich text. The synthetic two-tab activation and resize regression passed on the inactive desktop. Standard Chrome consent flow remains open. |
 | Opera / Opera GX | Opera GX 139.0.6053.63 tested with fixture-scoped access for personalization, plain-field autocorrect and generic rich text. The synthetic two-tab activation and resize regression passed on the inactive desktop. Standard Opera and actual permission prompt remain open. |
 | Instagram | Exact www origin is listed in Websites. Live comments, captions, and DMs are release gates. The development build has no verified Instagram-specific editor contract. |
-| Google Docs | Unavailable in this build; P0 release blocker. Official-route review/public canvas preview recorded; compliant local live-caret/editing interface unvalidated. New authorization and script activation denied; legacy grants remain removable. See [Phase 5 assessment](google-docs-feasibility.md). |
+| Google Docs | Unavailable in this build. A live test document showed canvas caret rendering and an input frame without a native text anchor in Chrome for Testing and Opera GX. No safe prefix/insertion contract or undo validated. See [Phase 5 assessment](google-docs-feasibility.md). |
+| WordCounter | Live empty textarea passed suggestion, Tab acceptance and Undo in isolated Chrome for Testing and Opera GX at a 1200 × 800 test viewport with a test-only exact host grant. The standard permission prompt was outside this test. |
 | Standard inputs and textareas | End-caret completion and native undo verified in fixtures. Explicit unwrapped textarea lines verified in the Chrome preview. Plain-field autocorrect verified independently of autocomplete in Opera GX, Edge and Chrome for Testing. |
 | Generic contenteditable | Experimental DIV/P adapter. Chrome for Testing and Opera GX accepted a completion at an italic caret after a bold span and restored the exact original markup with undo. Broader layout cases and site-specific editors remain open. |
 | ProseMirror/Tiptap, Quill, Lexical, Slate, Notion | Recognized framework editors excluded; negative fixtures pass, dedicated adapters pending |

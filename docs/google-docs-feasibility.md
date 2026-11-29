@@ -34,6 +34,12 @@ No document was edited, no account was connected, no access was requested, no ac
 
 Google's current [screen reader guide](https://support.google.com/docs/answer/6282736?hl=en) and [braille guide](https://support.google.com/docs/answer/6057417?hl=en-EN) document user-enabled editing and cursor navigation. They do not specify a browser-extension interface for reading the active prefix, locating the rendered caret or inserting an undoable suffix. The next useful experiment is an editable dummy document in an isolated browser profile, first with default accessibility settings and then with the documented screen reader mode if the test account allows it. Compare the focus target and caret availability using metadata only. Readiness requires a bounded, editor-local interface and native undo evidence. Record unsupported conditions before making any change to Docs permissions.
 
+### 2026-11-29 live document observation
+
+Chrome for Testing 158.0.8127.88 and Opera GX 139.0.6053.63 opened the user-approved test document in disposable profiles. The probe selected the exact `Tab 6` entry and verified its selected state before focusing the canvas. Both browsers showed a rendered caret and moved focus into a one-pixel-high frame containing an editable input bridge. The bridge selection was collapsed and had no text node anchor, and there were no top-level textarea or contenteditable controls. This is direct evidence of a focus and caret boundary in the live editor. It does not establish a way to read the active prefix or insert a suffix safely.
+
+The undo safety preflight could not confirm an empty undo stack, so the dummy edit was skipped and the document was left unchanged. No extension host grant was added, document text was not collected, and other document tabs were not tested. The reusable `--docs-probe` mode takes an approved test document URL from `LAZYWORDS_DEV_DOC` and performs metadata-only checks. It does not enable screen-reader support or edit text. Bounded prefix access and undoable insertion through a supported interface remain open.
+
 ## Implemented development boundary
 
 - One shared origin-only compatibility policy feeds popup/options, authorization and background registration. Consent and capability are displayed separately, so an old grant is never presented as working editor support.

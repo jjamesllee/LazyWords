@@ -98,7 +98,22 @@ else {
     clear();
     host = showSuggestionOverlay(snapshot, completion, placement, settings.opacity, settings.acceptKey);
     shown = { snapshot, completion };
-    observer = new MutationObserver(clear);
+    observer = new MutationObserver(records => {
+      if (!host?.isConnected || document.activeElement !== snapshot.editor
+        || records.some(record => snapshot.editor.contains(record.target) && record.type !== 'attributes')
+        || !sameEditorSnapshot(readEditorText(), snapshot)) {
+        clear();
+        return;
+      }
+      // Nearby page updates are common in live editors. Keep the visible choice if
+      // the editor and geometry are still current, including while Tab is pressed.
+      const current = placementFor(snapshot, completion.suffix);
+      if (!current) clear();
+      else if (current.left !== placement.left || current.lineLeft !== placement.lineLeft
+        || current.wordLeft !== placement.wordLeft || current.top !== placement.top
+        || current.lineHeight !== placement.lineHeight || current.font !== placement.font
+        || current.color !== placement.color) schedule();
+    });
     const attributes = ['disabled', 'readonly', 'type', 'autocomplete', 'name', 'id', 'aria-label',
       'aria-labelledby', 'placeholder', 'class', 'style', 'hidden', 'inert', 'contenteditable',
       'aria-hidden', 'aria-readonly', 'aria-disabled'];

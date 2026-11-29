@@ -185,3 +185,9 @@ The final v0.0.47 build passed 201 automated checks. The 1,347,576-byte ZIP repr
 ### Translated editor layout, 2026-11-26, v0.10.3
 
 All 205 automated checks passed. Chrome for Testing 158.0.8127.88 and Opera GX 139.0.6053.63 passed suggestion acceptance and native undo in a field under a translated parent on an inactive test desktop. Unit checks cover rejection of a scaled ancestor and a transformed document root. The browser fixture also passed offline, scroll, formatted undo and learning exclusions. Live Google Docs and Instagram remain unverified.
+
+### Live editor compatibility, 2026-11-29, v0.10.4
+
+206 automated checks passed and the development ZIP built. A live WordCounter failure reproduced after the site changed unrelated page nodes. The controller now retains a suggestion while the editor snapshot and viewport placement still match. It clears on stale editor state and remeasures if placement changes. Tests cover unrelated node insertion and a transition to read-only.
+
+Use `node scripts/testing/browser-fixture.mjs <browser-executable> --wordcounter` for the live smoke test. With an exact test-only grant and 1200 × 800 test viewport, Chrome for Testing 158.0.8127.88 and Opera GX 139.0.6053.63 both showed a suggestion for `therm`, accepted it with Tab and restored the prefix with Undo. Both versions also passed the local core fixture. Opera GX had variable timing and an intermittent learning-startup timeout on repeat runs. The live Google Docs probe observed the canvas and focused input-frame boundary on Tab 6. A safe insertion and Undo test remains outstanding.
