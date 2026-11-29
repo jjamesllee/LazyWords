@@ -382,16 +382,29 @@ async function verifyEditorsAndLearning(browser, worker) {
   await press(writing, 'z', 'KeyZ', 90, undefined, 2);
   assert.equal(await writing.evaluate(inputValue), 'therm next words stay unchanged');
 
-  const editor = 'document.querySelector("[aria-label=Draft]")';
-  await writing.evaluate(`(() => { const rich = ${editor}; rich.focus(); const node = rich.querySelector("i").firstChild; getSelection().collapse(node, node.length); })()`);
-  await press(writing, 'o', 'KeyO', 79, 'o');
-  await waitFor(() => writing.evaluate(overlay), 'formatted editor completion');
-  const original = await writing.evaluate(editor + '.innerHTML');
-  await press(writing, 'Tab', 'Tab', 9);
-  assert.equal(await writing.evaluate(editor + '.querySelector("b").textContent'), 'ther');
-  assert.equal(await writing.evaluate(editor + '.querySelector("i").textContent'), 'modynamics');
-  await press(writing, 'z', 'KeyZ', 90, undefined, 2);
-  assert.equal(await writing.evaluate(editor + '.innerHTML'), original);
+  for (const selector of ['[aria-label=Draft]', 'section[role=textbox]']) {
+    const editor = `document.querySelector(${JSON.stringify(selector)})`;
+    await writing.evaluate(`(() => {
+      const rich = ${editor};
+      rich.scrollIntoView({ block: 'center' });
+      rich.focus();
+      const node = rich.querySelector('i').firstChild;
+      getSelection().collapse(node, node.length);
+    })()`);
+    await press(writing, 'o', 'KeyO', 79, 'o');
+    await waitFor(() => writing.evaluate(overlay), 'formatted editor completion');
+    const original = await writing.evaluate(editor + '.innerHTML');
+    await press(writing, 'Tab', 'Tab', 9);
+    assert.equal(await writing.evaluate(editor + '.querySelector("b").textContent'), 'ther');
+    assert.equal(await writing.evaluate(editor + '.querySelector("i").textContent'), 'modynamics');
+    await press(writing, 'z', 'KeyZ', 90, undefined, 2);
+    assert.equal(await writing.evaluate(editor + '.innerHTML'), original);
+  }
+
+  await writing.evaluate(`document.querySelector('input[type=text]').style.webkitTextSecurity = 'disc'`);
+  await typePrefix(writing);
+  await delay(180);
+  assert.equal(await writing.evaluate(overlay), false, 'A CSS-masked field must remain excluded.');
 }
 
 async function verifySettingsTab(browser, worker) {

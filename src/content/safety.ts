@@ -9,12 +9,17 @@ export function safeFieldMetadata(meta: { tag: string; type: string; autocomplet
     && !/pin/i.test(meta.hints.replace(/\btyping\b/gi, ' '));
 }
 
+export function visibleTextStyle(style: CSSStyleDeclaration): boolean {
+  const mask = style.getPropertyValue('-webkit-text-security');
+  return style.display !== 'none' && style.visibility !== 'hidden' && style.visibility !== 'collapse'
+    && style.opacity !== '0' && (!mask || mask === 'none');
+}
+
 /** Visibility/capability metadata only; call before any editor text getter. */
 export function visibleEditor(editor: HTMLElement): boolean {
   for (let element: HTMLElement | null = editor; element; element = element.parentElement) {
     if (element.getAttribute('aria-disabled') === 'true' || element.getAttribute('aria-readonly') === 'true' || element.hidden || element.hasAttribute('inert') || element.getAttribute('aria-hidden') === 'true') return false;
-    const style = getComputedStyle(element);
-    if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return false;
+    if (!visibleTextStyle(getComputedStyle(element))) return false;
   }
   return true;
 }

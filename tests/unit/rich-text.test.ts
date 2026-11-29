@@ -28,6 +28,18 @@ describe('generic rich text capability and snapshots', () => {
     expect(readRichEditor(root)?.value).toBe('therm\ntemp');
     root.innerHTML = 'thermal'; caret(root.firstChild!, 5); expect(readActiveEditor()).toBeNull();
   });
+  it.each(['article', 'section'])('accepts a semantic %s editing root only with an explicit textbox role', tag => {
+    const root = document.createElement(tag);
+    root.setAttribute('contenteditable', 'true');
+    root.tabIndex = 0;
+    root.innerHTML = '<p>therm</p>';
+    document.body.append(root);
+    root.focus();
+    caret(root.firstChild!.firstChild!, 5);
+    expect(readActiveEditor()).toBeNull();
+    root.setAttribute('role', 'textbox');
+    expect(readActiveEditor()?.choices[0]?.suffix).toBe('odynamics');
+  });
   it('rejects non-collapsed, foreign, element-node and unfocused selections', () => {
     const root = rich('therm'); const range = document.createRange(); range.selectNodeContents(root);
     document.getSelection()!.removeAllRanges(); document.getSelection()!.addRange(range); expect(readRichEditor(root)).toBeNull();
@@ -81,5 +93,15 @@ describe('generic rich text capability and snapshots', () => {
     const input = document.createElement('input'); input.type = 'password'; document.body.append(input); input.focus();
     const getter = vi.fn(() => { throw new Error('Sensitive value read'); }); Object.defineProperty(input, 'value', { get: getter });
     expect(readActiveEditor()).toBeNull(); expect(getter).not.toHaveBeenCalled();
+  });
+  it.each(['opacity:0', '-webkit-text-security:disc'])('skips hidden or masked inputs before touching the value: %s', css => {
+    const input = document.createElement('input');
+    input.style.cssText = css;
+    document.body.append(input);
+    input.focus();
+    const getter = vi.fn(() => { throw new Error('Protected value read'); });
+    Object.defineProperty(input, 'value', { get: getter });
+    expect(readActiveEditor()).toBeNull();
+    expect(getter).not.toHaveBeenCalled();
   });
 });

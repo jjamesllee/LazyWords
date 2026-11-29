@@ -1,13 +1,15 @@
-import { safeFieldMetadata, visibleEditor, referencedLabels } from '../safety';
+import { safeFieldMetadata, visibleEditor, referencedLabels, visibleTextStyle } from '../safety';
 
 export type RichSnapshot = Readonly<{ editor: HTMLElement; value: string; caret: number; anchor: Text; offset: number; range: Range }>;
 const inlineTags = new Set(['SPAN', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'SUB', 'SUP']);
 const blockTags = new Set(['DIV', 'P']);
+const semanticEditorTags = new Set(['ARTICLE', 'SECTION']);
 const frameworkSelector = '.ProseMirror, .tiptap, .ql-editor, [data-slate-editor], [data-lexical-editor], [data-contents], [data-block], [data-editor], [data-block-id], [data-slate-node], .notion-page-block';
 
 /** Capability preflight uses metadata only; never inspect text in an unknown or sensitive editor. */
 export function safeRichEditor(editor: HTMLElement): boolean {
-  if (!editor.isConnected || !visibleEditor(editor) || !['true', '', 'plaintext-only'].includes(editor.getAttribute('contenteditable') ?? 'false') || !blockTags.has(editor.tagName)) return false;
+  if (!editor.isConnected || !visibleEditor(editor) || !['true', '', 'plaintext-only'].includes(editor.getAttribute('contenteditable') ?? 'false')) return false;
+  if (!blockTags.has(editor.tagName) && !(semanticEditorTags.has(editor.tagName) && editor.getAttribute('role') === 'textbox')) return false;
   if (editor.closest(frameworkSelector) || editor.parentElement?.closest('[contenteditable]')) return false;
   const elements = [editor];
   const walker = document.createTreeWalker(editor, NodeFilter.SHOW_ELEMENT);
@@ -24,8 +26,7 @@ export function safeRichEditor(editor: HTMLElement): boolean {
     if (role && role !== 'textbox' && role !== 'paragraph' && role !== 'generic') return false;
     if (!safeFieldMetadata({ tag: 'TEXTAREA', type: 'textarea', autocomplete: element.getAttribute('autocomplete') ?? '',
       hints: [referencedLabels(element), element.id, element.getAttribute('name'), element.getAttribute('aria-label'), element.getAttribute('data-placeholder')].join(' '), disabled: false, readOnly: false, connected: true })) return false;
-    const style = getComputedStyle(element);
-    if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return false;
+    if (element !== editor && !visibleTextStyle(getComputedStyle(element))) return false;
   }
   return true;
 }
