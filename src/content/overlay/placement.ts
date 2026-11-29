@@ -2,6 +2,7 @@ import type { EditorSnapshot } from '../adapters/editor';
 import { richCaretRect } from '../adapters/rich-text';
 import { measureWrappedLine } from './textarea-wrap';
 import { flyoutBounds } from './flyout';
+import { editorParent } from '../focus';
 
 export type Placement = { left: number; lineLeft: number; wordLeft: number; top: number; lineHeight: number; font: string; color: string; lineStart?: number; flyoutOnly?: boolean };
 
@@ -28,7 +29,7 @@ export function placementFor(snapshot: EditorSnapshot, suffix: string): Placemen
   if (style.wordSpacing && style.wordSpacing !== 'normal' && parseFloat(style.wordSpacing) !== 0) return null;
   const clipping: { parent: HTMLElement; horizontal: boolean; vertical: boolean }[] = [];
   let outsideEditor = false;
-  for (let parent: HTMLElement | null = styleElement; parent; parent = parent.parentElement) {
+  for (let parent: HTMLElement | null = styleElement; parent; parent = editorParent(parent)) {
     const s = parent === styleElement ? style : getComputedStyle(parent);
     if (!preservesViewportGeometry(s, parent === document.documentElement)) return null;
     if (outsideEditor && parent !== document.documentElement && (s.overflowX !== 'visible' || s.overflowY !== 'visible')) {

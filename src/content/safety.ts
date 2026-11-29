@@ -1,3 +1,5 @@
+import { editorParent } from './focus';
+
 /** Inspect metadata only, before reading any value or selection. Unknown semantics fail closed. */
 export function safeFieldMetadata(meta: { tag: string; type: string; autocomplete: string; hints: string; disabled: boolean; readOnly: boolean; connected: boolean }): boolean {
   // A normal writing prompt such as "Start typing" contains the substring "pin".
@@ -17,7 +19,7 @@ export function visibleTextStyle(style: CSSStyleDeclaration): boolean {
 
 /** Visibility/capability metadata only; call before any editor text getter. */
 export function visibleEditor(editor: HTMLElement): boolean {
-  for (let element: HTMLElement | null = editor; element; element = element.parentElement) {
+  for (let element: HTMLElement | null = editor; element; element = editorParent(element)) {
     if (element.getAttribute('aria-disabled') === 'true' || element.getAttribute('aria-readonly') === 'true' || element.hidden || element.hasAttribute('inert') || element.getAttribute('aria-hidden') === 'true') return false;
     if (!visibleTextStyle(getComputedStyle(element))) return false;
   }
@@ -29,8 +31,10 @@ export function referencedLabels(element: HTMLElement): string {
   const ids = (element.getAttribute('aria-labelledby') ?? '').trim().split(/\s+/).filter(Boolean);
   if (ids.length > 8) return 'secret'; // Unknown oversized label metadata fails the sensitive-field gate.
   const labels: string[] = [];
+  const root = element.getRootNode();
+  if (!(root instanceof Document || root instanceof ShadowRoot)) return 'secret';
   for (const id of ids) {
-    const label = document.getElementById(id);
+    const label = root.getElementById(id);
     if (!label) return 'secret';
     labels.push(boundedLabelText(label));
   }

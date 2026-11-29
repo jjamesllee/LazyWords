@@ -78,7 +78,11 @@ function connect(url) {
 
 async function openTarget(browser, url) {
   const { targetId } = await browser.send('Target.createTarget', { url });
-  return attach(browser, targetId);
+  const target = await attach(browser, targetId);
+  if (url.startsWith(origin + '/')) {
+    await target.send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 800, deviceScaleFactor: 1, mobile: false });
+  }
+  return target;
 }
 
 async function attach(browser, targetId) {
@@ -405,6 +409,28 @@ async function verifyEditorsAndLearning(browser, worker) {
   await typePrefix(writing);
   await delay(180);
   assert.equal(await writing.evaluate(overlay), false, 'A CSS-masked field must remain excluded.');
+
+  await writing.evaluate(`(() => {
+    const host = document.createElement('div');
+    host.id = 'shadow-editor-fixture';
+    const root = host.attachShadow({ mode: 'open' });
+    for (const tag of ['input', 'textarea']) {
+      const field = document.createElement(tag);
+      field.style.cssText = 'display:block;width:400px;font:16px/22px monospace;padding:8px';
+      root.append(field);
+    }
+    document.body.prepend(host);
+  })()`);
+  for (const tag of ['input', 'textarea']) {
+    const field = `document.getElementById('shadow-editor-fixture').shadowRoot.querySelector('${tag}')`;
+    await writing.evaluate(`${field}.scrollIntoView({ block: 'center' }); ${field}.focus()`);
+    await typeText(writing, 'therm');
+    await waitFor(() => writing.evaluate(overlay), 'completion in an open shadow root ' + tag);
+    await press(writing, 'Tab', 'Tab', 9);
+    assert.equal(await writing.evaluate(field + '.value'), 'thermodynamics');
+    await press(writing, 'z', 'KeyZ', 90, undefined, 2);
+    assert.equal(await writing.evaluate(field + '.value'), 'therm');
+  }
 }
 
 async function verifySettingsTab(browser, worker) {
@@ -692,7 +718,7 @@ try {
       console.log(version + ' two pre-opened fixture tabs passed enable, resize, acceptance, undo, pause, resume and disable, including a translated field.');
       console.log(version + ' completed offline with no HTTP activity from the observed tab and worker. ' + JSON.stringify(measurements));
       await verifyEditorsAndLearning(browser, worker);
-      console.log(version + ' passed wrapped, scrolled and in-draft textarea undo, formatted undo, and protected learning exclusions.');
+      console.log(version + ' passed wrapped and in-draft completion, formatted and shadow-input undo, and protected-field exclusions.');
     }],
   ];
   const failures = [];

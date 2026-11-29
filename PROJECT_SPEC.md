@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Product | LazyWords (formerly IntelliType in the initial outline) |
-| Document revision | 0.69 |
+| Document revision | 0.70 |
 | Last updated | 2026-11-29 |
-| Status | v0.10.9 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
+| Status | v0.10.10 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
 | Target | Chrome and Opera/Opera GX desktop, Manifest V3 |
 | Source | Original user-provided extension outline |
 
@@ -94,7 +94,7 @@ Google Docs is a critical feasibility risk: its canvas-oriented editing architec
 - Request a normalized, explicit site origin from a user gesture when enabled. Handle refusal, revocation, disabled extensions, restricted pages, cross-origin frames, and reload requirements clearly.
 - Manage content-script registration/unregistration and already-open tabs. On disable/revocation/master pause, stop processing immediately, remove overlays/listeners, discard transient state and prevent further learning.
 - Support add current site, add custom domain, remove site, per-site checkbox, explicit enable-all-supported-sites opt-in, and temporary pause. Enable-all must display the actual requested origins; never silently broaden scope.
-- No permission inheritance into unauthorized frames or unrelated subdomains. Handle navigation, SPA transitions, tab closure, service-worker restarts, and duplicate injection idempotently.
+- No permission inheritance into unauthorized frames or unrelated subdomains. Native inputs and textareas in open shadow roots may participate within an authorized top-level page. Closed roots and rich editing inside shadow trees remain unsupported. Handle navigation, SPA transitions, tab closure, service-worker restarts, and duplicate injection idempotently.
 
 ## 4. User experience and configuration
 
@@ -438,6 +438,7 @@ When publishing is authorized, archive the preceding verified build in a separat
 
 | Revision | Date | Summary |
 |---|---|---|
+| 0.70 | 2026-11-29 | Added native input and textarea handling in open shadow roots, including retargeted events and same-root sensitive labels. Preserved the top-level permission gate. |
 | 0.69 | 2026-11-29 | Broadened generic formatted editor support to semantic textbox roots and checked CSS masking and zero opacity before reading editor text. Verified formatting and Undo in Chrome and Opera GX. |
 | 0.68 | 2026-11-29 | Enabled completion at safe boundaries inside plain drafts. Browser fixtures verified suffix-only insertion and native Undo before existing words and paragraphs. |
 | 0.67 | 2026-11-29 | Added opt-in browser-managed exact-origin site access requests with manual fallback. Verified request registration, cancellation and zero access before consent in isolated Chrome and Opera GX. Foreground confirmation is still a release check. |

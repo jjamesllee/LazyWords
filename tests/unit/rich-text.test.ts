@@ -104,4 +104,19 @@ describe('generic rich text capability and snapshots', () => {
     expect(readActiveEditor()).toBeNull();
     expect(getter).not.toHaveBeenCalled();
   });
+  it('resolves sensitive labels inside the same shadow root and honors hidden shadow hosts', () => {
+    const host = document.createElement('div');
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = '<span id="hint">Verification code</span><input aria-labelledby="hint">';
+    document.body.append(host);
+    const input = root.querySelector('input')!;
+    input.focus();
+    const getter = vi.fn(() => { throw new Error('Protected value read'); });
+    Object.defineProperty(input, 'value', { get: getter });
+    expect(readActiveEditor()).toBeNull();
+    input.removeAttribute('aria-labelledby');
+    host.hidden = true;
+    expect(readActiveEditor()).toBeNull();
+    expect(getter).not.toHaveBeenCalled();
+  });
 });

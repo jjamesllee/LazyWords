@@ -199,3 +199,7 @@ Use `node scripts/testing/browser-fixture.mjs <browser-executable> --wordcounter
 ### In-draft insertion, 2026-11-29, v0.10.8
 
 In the isolated Chrome for Testing 158.0.8127.88 and Opera GX 139.0.6053.63 fixtures, Tab inserted only the suffix before existing words in a single-line input and before a subsequent paragraph in a wrapped textarea. Native Undo restored the exact original draft. Unit tests verify selection and mid-word suppression and confirm existing right-side text is never covered by an inline ghost. Fixture p95 was 78.0 ms in Chrome and 137.1 ms in Opera GX. Live coverage and foreground timing remain open.
+
+### Browser access and web-component editors, 2026-11-29, v0.10.10
+
+218 automated checks passed. Isolated Chrome and Opera GX fixtures accepted a completion and restored the original text with native Undo in both a native input and a textarea inside an open shadow root. The same run passed explicit semantic rich textbox completion with markup and Undo intact, and suppressed CSS-masked fields. Chrome passed live WordCounter completion and Undo again. Both engines registered and canceled an exact-origin access request with no access before approval. The test-only copy had tab metadata permission. The browser confirmation click still needs foreground validation. Final fixture p95 was 73.4 ms in Chrome and 152.4 ms in Opera GX, with earlier Opera GX sampling at 67.9 ms. Treat Opera performance as variable rather than signed off.

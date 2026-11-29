@@ -110,6 +110,29 @@ describe('website keyboard controller with a DOM', () => {
     expect(key('Tab').defaultPrevented).toBe(true);
     expect(nativeInsert).toHaveBeenCalledWith('insertText', false, 'odynamics');
   });
+  it('handles input retargeted by an open shadow root and clears when its editor blurs', async () => {
+    await setup();
+    const host = document.createElement('div');
+    const root = host.attachShadow({ mode: 'open' });
+    const field = document.createElement('input');
+    const next = document.createElement('input');
+    root.append(field, next);
+    document.body.append(host);
+    field.focus();
+    field.value = 'therm';
+    field.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: 'insertText' }));
+    await vi.advanceTimersByTimeAsync(51);
+    expect(overlay()).not.toBeNull();
+    next.focus();
+    expect(overlay()).toBeNull();
+    field.focus();
+    field.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: 'insertText' }));
+    await vi.advanceTimersByTimeAsync(51);
+    const accept = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, composed: true, cancelable: true });
+    field.dispatchEvent(accept);
+    expect(accept.defaultPrevented).toBe(true);
+    expect(nativeInsert).toHaveBeenCalledWith('insertText', false, 'odynamics');
+  });
   it('Escape removes only the ghost and cancels pending predictions', async () => {
     const input = await setup(); await type(input, 'therm'); expect(overlay()).not.toBeNull();
     expect(key('Escape').defaultPrevented).toBe(true); expect(input.value).toBe('therm'); expect(overlay()).toBeNull(); expect(nativeInsert).not.toHaveBeenCalled();

@@ -12,6 +12,7 @@ import { readActiveEditor, readEditorText, readPlainValue, sameEditorSnapshot, t
 import { placementFor } from './overlay/placement';
 import { showSuggestionOverlay } from './overlay/render';
 import { textareaMeasurements } from './overlay/textarea-wrap';
+import { activeEditorElement, editorParent } from './focus';
 
 type StorageChanges = Record<string, { newValue?: unknown }>;
 type Api = { runtime: { sendMessage(m: unknown): Promise<boolean>; onMessage: { addListener(fn: (m: { type?: string }) => void): void } }; storage: { local?: { get(keys: string[]): Promise<Record<string, unknown>> }; onChanged: { addListener(fn: (changes?: StorageChanges) => void): void } } };
@@ -45,8 +46,13 @@ else {
   let host: HTMLDivElement | undefined;
   let composing = false;
   let listeners: AbortController | undefined;
+  let shadowListeners: AbortController | undefined;
   let observer: MutationObserver | undefined;
-  function clear() { generation++; clearTimeout(timer); shown = null; observer?.disconnect(); observer = undefined; host?.remove(); host = undefined; }
+  function clear() {
+    generation++; clearTimeout(timer); shown = null;
+    shadowListeners?.abort(); shadowListeners = undefined;
+    observer?.disconnect(); observer = undefined; host?.remove(); host = undefined;
+  }
   function updateSuggestionPlacement() {
     // Hide old geometry immediately. A pending completion already measures the new layout.
     if (shown) schedule();
@@ -58,7 +64,8 @@ else {
   }
   function canReadEditor() {
     if (!enabled || composing || document.visibilityState === 'hidden') return false;
-    if (sessionEditor !== document.activeElement) { resetSession(); sessionEditor = document.activeElement; }
+    const active = activeEditorElement();
+    if (sessionEditor !== active) { resetSession(); sessionEditor = active; }
     return true;
   }
   function read() {
@@ -76,12 +83,12 @@ else {
     if (!word || (!shippedVocabulary.candidate(word) && !personalization.custom.some(entry => entry.word === word))) return;
     void api.runtime.sendMessage({ type: 'lazywords:learn', word, event, epoch: personalization.epoch, alternative }).catch(() => {});
   }
-  function observeTyping(event: InputEvent, savedLearning: boolean) {
+  function observeTyping(event: InputEvent, target: EventTarget, savedLearning: boolean) {
     if (!(savedLearning || settings.autocorrect) || !event.isTrusted || composing || event.isComposing || event.inputType !== 'insertText') {
       resetTypedWord();
       return '';
     }
-    if (typedEditor !== event.target) { resetTypedWord(); typedEditor = event.target; }
+    if (typedEditor !== target) { resetTypedWord(); typedEditor = target; }
     if (typeof event.data === 'string' && /^\p{L}$/u.test(event.data)) {
       typedWord = (typedWord + event.data).slice(-64);
       return '';
@@ -102,7 +109,7 @@ else {
     observer = new MutationObserver(records => {
       if (records.every(record => record.type === 'childList'
         && [...record.addedNodes, ...record.removedNodes].every(node => textareaMeasurements.has(node)))) return;
-      if (!host?.isConnected || document.activeElement !== snapshot.editor
+      if (!host?.isConnected || activeEditorElement() !== snapshot.editor
         || records.some(record => snapshot.editor.contains(record.target) && record.type !== 'attributes')
         || !sameEditorSnapshot(readEditorText(), snapshot)) {
         clear();
@@ -118,12 +125,20 @@ else {
         || current.color !== placement.color || current.lineStart !== placement.lineStart) schedule();
     });
     const attributes = ['disabled', 'readonly', 'type', 'autocomplete', 'name', 'id', 'aria-label',
-      'aria-labelledby', 'placeholder', 'class', 'style', 'hidden', 'inert', 'contenteditable',
+      'aria-labelledby', 'placeholder', 'class', 'style', 'hidden', 'inert', 'contenteditable', 'slot',
       'aria-hidden', 'aria-readonly', 'aria-disabled'];
     observer.observe(snapshot.editor, { childList: true, subtree: true, characterData: true,
       attributes: true, attributeFilter: attributes });
-    for (let parent = snapshot.editor.parentElement; parent; parent = parent.parentElement) {
-      observer.observe(parent, { childList: true, attributes: true, attributeFilter: attributes });
+    for (let node: HTMLElement | null = snapshot.editor; node; node = editorParent(node)) {
+      if (node.parentNode instanceof ShadowRoot) observer.observe(node.parentNode, { childList: true });
+      if (node !== snapshot.editor) observer.observe(node, { childList: true, attributes: true, attributeFilter: attributes });
+    }
+    const root = snapshot.editor.getRootNode();
+    if (root instanceof ShadowRoot) {
+      shadowListeners = new AbortController();
+      const options = { capture: true, signal: shadowListeners.signal };
+      snapshot.editor.addEventListener('blur', () => { resetSession(); clear(); }, options);
+      root.addEventListener('selectionchange', () => { if (shown && !fresh(read(), shown)) clear(); }, options);
     }
     return true;
   }
@@ -156,17 +171,17 @@ else {
       applyingCorrection = true;
       try {
         editor.setSelectionRange(correction.start, correction.end);
-        if (document.activeElement !== editor || editor.value !== snapshot.value
+        if (activeEditorElement() !== editor || editor.value !== snapshot.value
           || editor.selectionStart !== correction.start || editor.selectionEnd !== correction.end) return;
         if (document.execCommand('insertText', false, correction.replacement) && editor.value === expected) {
           const recent = recentCorrections.get(editor) ?? [];
           recentCorrections.set(editor, [...recent.slice(-7), correction]);
-          if (document.activeElement === editor) editor.setSelectionRange(expected.length, expected.length);
-        } else if (editor.value === snapshot.value && document.activeElement === editor) {
+          if (activeEditorElement() === editor) editor.setSelectionRange(expected.length, expected.length);
+        } else if (editor.value === snapshot.value && activeEditorElement() === editor) {
           editor.setSelectionRange(snapshot.caret, snapshot.caret);
         }
       } catch {
-        if (editor.value === snapshot.value && document.activeElement === editor) editor.setSelectionRange(snapshot.caret, snapshot.caret);
+        if (editor.value === snapshot.value && activeEditorElement() === editor) editor.setSelectionRange(snapshot.caret, snapshot.caret);
       } finally {
         applyingCorrection = false;
         clear();
@@ -174,8 +189,7 @@ else {
     }).catch(stop);
     return true;
   }
-  function rememberUndoneCorrection(event: InputEvent) {
-    const editor = event.target;
+  function rememberUndoneCorrection(event: InputEvent, editor: EventTarget) {
     if (!settings.autocorrect || !event.isTrusted || !(editor instanceof HTMLInputElement || editor instanceof HTMLTextAreaElement)) return;
     const recent = recentCorrections.get(editor);
     if (!recent?.length) return;
@@ -227,10 +241,11 @@ else {
     const options = { capture: true, signal: listeners.signal };
     document.addEventListener('input', event => {
       if (applyingCorrection) return;
-      if (document.visibilityState === 'hidden' || event.target !== document.activeElement) { resetTypedWord(); clear(); return; }
+      const target = event.composedPath()[0];
+      if (!target || document.visibilityState === 'hidden' || target !== activeEditorElement()) { resetTypedWord(); clear(); return; }
       const type = (event as InputEvent).inputType;
       if (type === 'historyUndo' || type === 'historyRedo') {
-        if (type === 'historyUndo') rememberUndoneCorrection(event as InputEvent);
+        if (type === 'historyUndo') rememberUndoneCorrection(event as InputEvent, target);
         resetSession(); clear(); return;
       }
       const allowedToLearn = learningAllowedHere();
@@ -238,11 +253,11 @@ else {
       previousLearningScope = allowedToLearn;
       const sessionLearning = allowedToLearn && !persistentLearning && settings.autocomplete && settings.contextAware && settings.personalLearning;
       const savedLearning = allowedToLearn && settings.autocomplete && persistentLearning;
-      const plain = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
+      const plain = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
       const watchesTyping = sessionLearning || savedLearning || (plain && settings.autocorrect);
       const snapshot = watchesTyping && type === 'insertText' && canReadEditor() ? readEditorText() : null;
       if (snapshot) {
-        const completedWord = observeTyping(event as InputEvent, savedLearning);
+        const completedWord = observeTyping(event as InputEvent, target, savedLearning);
         if (sessionLearning) session.observe(snapshot.value, snapshot.caret, type, shippedVocabulary);
         const delimiter = (event as InputEvent).data;
         if (completedWord && delimiter && scheduleCorrection(snapshot, completedWord, delimiter)) return;

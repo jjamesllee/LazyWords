@@ -2,6 +2,7 @@ import type { PredictionOptions } from '../../prediction/ranking';
 import { completionsAt, type Completion } from '../../prediction/completion';
 import { safeFieldMetadata, visibleEditor, referencedLabels, boundedLabelText } from '../safety';
 import { readRichEditor, type RichSnapshot } from './rich-text';
+import { activeEditorElement } from '../focus';
 
 export type EditorTextSnapshot = Readonly<{ editor: HTMLElement; value: string; caret: number; rich: RichSnapshot | null }>;
 export type EditorSnapshot = EditorTextSnapshot & Readonly<{ choices: Completion[] }>;
@@ -16,7 +17,7 @@ export function readPlainValue(editor: HTMLInputElement | HTMLTextAreaElement): 
 }
 
 export function readEditorText(): EditorTextSnapshot | null {
-  const editor = document.activeElement;
+  const editor = activeEditorElement();
   if (!(editor instanceof HTMLElement)) return null;
   if (editor instanceof HTMLInputElement || editor instanceof HTMLTextAreaElement) {
     const value = readPlainValue(editor);
