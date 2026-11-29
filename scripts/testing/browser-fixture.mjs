@@ -385,7 +385,8 @@ async function verifySettingsTab(browser, worker) {
 const executable = process.argv[2];
 const liveWordCounter = process.argv[3] === '--wordcounter';
 const docsScreenReader = process.argv[3] === '--docs-screen-reader';
-const docsProbe = process.argv[3] === '--docs-probe' || docsScreenReader;
+const docsInsertion = process.argv[3] === '--docs-insertion';
+const docsProbe = process.argv[3] === '--docs-probe' || docsScreenReader || docsInsertion;
 if (process.argv[3] && !liveWordCounter && !docsProbe) throw new Error('Unknown browser fixture mode.');
 if (process.platform !== 'win32' || !executable) {
   throw new Error('Pass the path to a Chromium test browser executable on Windows.');
@@ -480,7 +481,8 @@ try {
         viewerIndicator: [...document.querySelectorAll('button, [role="button"]')].some(control => /^(View only|Request edit access)$/.test((control.getAttribute('aria-label') || control.textContent).trim()) && control.getClientRects().length),
         inputFrameFocused: Boolean(frame && document.activeElement === frame), frameSelectionCollapsed: selection?.isCollapsed,
         frameSelectionHasTextAnchor: selection?.anchorNode?.nodeType === Node.TEXT_NODE,
-        overlayCaretVisible: Boolean(caret), writableBridge: frame?.contentDocument?.activeElement?.isContentEditable === true,
+        overlayCaretVisible: Boolean(caret), caretX: caret?.getBoundingClientRect().left, caretY: caret?.getBoundingClientRect().top,
+        writableBridge: frame?.contentDocument?.activeElement?.isContentEditable === true,
         undoControl: undo ? { ariaDisabled: undo.getAttribute('aria-disabled'), disabled: undo.hasAttribute('disabled'),
           visible: Boolean(undo.getClientRects().length), disabledClass: [...undo.classList].some(name => name.endsWith('-disabled')) } : null };
     })()`;
@@ -494,6 +496,81 @@ try {
         return metadata.accessibilityMenuVisible && metadata.selectedTab6 && metadata;
       }, 'Google Docs accessibility menu');
       console.log({ screenReader });
+    }
+    if (docsInsertion) {
+      assert.ok(baseline.selectedTab6 && baseline.inputFrameFocused && baseline.writableBridge);
+      await press(tab, 'End', 'End', 35, undefined, 2);
+      await delay(300);
+      const before = await tab.evaluate(readCaretMetadata);
+      assert.ok(before.selectedTab6 && before.inputFrameFocused && before.overlayCaretVisible);
+      const hasMoved = state => state.caretX !== before.caretX || state.caretY !== before.caretY;
+      const returned = await tab.evaluate(`(() => {
+        const frame = document.querySelector('iframe.docs-texteventtarget-iframe');
+        if (document.activeElement !== frame || !frame?.contentDocument?.activeElement?.isContentEditable) return false;
+        return frame.contentDocument.execCommand('insertText', false, 'z');
+      })()`);
+      await delay(350);
+      const inserted = await tab.evaluate(readCaretMetadata);
+      assert.ok(inserted.selectedTab6 && inserted.inputFrameFocused);
+      let undoRestoredCaret = false;
+      if (hasMoved(inserted)) {
+        await press(tab, 'z', 'KeyZ', 90, undefined, 2);
+        await delay(350);
+        undoRestoredCaret = !hasMoved(await tab.evaluate(readCaretMetadata));
+        assert.ok(undoRestoredCaret, 'Undo did not return to the baseline caret.');
+      }
+      console.log({ commandReturned: returned, documentCaretMoved: hasMoved(inserted), undoRestoredCaret });
+      await tab.evaluate(`(() => {
+        const frame = document.querySelector('iframe.docs-texteventtarget-iframe');
+        globalThis.lazywordsProbeEvents = [];
+        for (const type of ['keydown', 'beforeinput', 'input']) frame.contentDocument.addEventListener(type, event => {
+          if (globalThis.lazywordsProbeEvents.length < 12) globalThis.lazywordsProbeEvents.push([type, event.isTrusted, event.inputType ?? null]);
+        }, { capture: true });
+      })()`);
+      await press(tab, 'z', 'KeyZ', 90, 'z');
+      await delay(350);
+      const keyboard = await tab.evaluate(readCaretMetadata);
+      assert.ok(keyboard.selectedTab6 && keyboard.inputFrameFocused);
+      const events = await tab.evaluate('globalThis.lazywordsProbeEvents');
+      if (hasMoved(keyboard)) {
+        await press(tab, 'z', 'KeyZ', 90, undefined, 2);
+        await delay(350);
+        assert.ok(!hasMoved(await tab.evaluate(readCaretMetadata)), 'Keyboard Undo did not return to the baseline caret.');
+      }
+      console.log({ keyboardMovedCaret: hasMoved(keyboard), inputEvents: events });
+
+      let pastePrevented;
+      try {
+        await typeText(tab, 'therm');
+        await delay(350);
+        const prefix = await tab.evaluate(readCaretMetadata);
+        assert.ok(prefix.selectedTab6 && prefix.inputFrameFocused && hasMoved(prefix), 'Trusted typing must reach the scratch document.');
+        pastePrevented = await tab.evaluate(`(() => {
+          const frame = document.querySelector('iframe.docs-texteventtarget-iframe');
+          const target = frame?.contentDocument?.activeElement;
+          if (document.activeElement !== frame || !target?.isContentEditable) return false;
+          const data = new frame.contentWindow.DataTransfer();
+          data.setData('text/plain', 'odynamics');
+          return !target.dispatchEvent(new frame.contentWindow.ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+        })()`);
+        await delay(350);
+        const pasted = await tab.evaluate(readCaretMetadata);
+        assert.ok(pasted.selectedTab6 && pasted.inputFrameFocused && !pasted.frameSelectionHasTextAnchor);
+        assert.ok(pasted.caretX !== prefix.caretX || pasted.caretY !== prefix.caretY, 'The suffix did not move the document caret.');
+        await press(tab, 'z', 'KeyZ', 90, undefined, 2);
+        await delay(350);
+        const undone = await tab.evaluate(readCaretMetadata);
+        assert.ok(undone.caretX === prefix.caretX && undone.caretY === prefix.caretY, 'Paste Undo did not restore the prefix caret.');
+      } finally {
+        for (let count = 0; count < 6; count++) {
+          const current = await tab.evaluate(readCaretMetadata);
+          if (!current.selectedTab6 || !current.inputFrameFocused || !hasMoved(current)) break;
+          await press(tab, 'z', 'KeyZ', 90, undefined, 2);
+          await delay(200);
+        }
+      }
+      assert.ok(!hasMoved(await tab.evaluate(readCaretMetadata)), 'Scratch cleanup did not restore the baseline caret.');
+      console.log({ pastePrevented, suffixMovedCaret: true, undoRestoredPrefixCaret: true, restoredInitialCaret: true });
     }
   }]] : liveWordCounter ? [['wordcounter', wordCounter, async (browser, worker, version) => {
     await setStorage(worker, { ['site:v1:' + wordCounter]: { enabled: true, paused: false } });

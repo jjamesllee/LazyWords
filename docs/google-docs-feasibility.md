@@ -42,6 +42,12 @@ The undo safety preflight could not confirm an empty undo stack, so the dummy ed
 
 The optional `--docs-screen-reader` mode repeats the Tab 6 check in a disposable browser profile and uses Google's documented shortcut to enable its Accessibility menu. Chrome verified that the menu appeared. The caret stayed in the separate input frame, and its collapsed selection still had no text node anchor. An Opera GX attempt timed out before returning comparable results. Neither trial wrote to the document or changed the user's regular browser profile. [Google's screen-reader documentation](https://support.google.com/docs/answer/6282736?hl=en)
 
+### 2026-11-29 insertion experiment
+
+With explicit permission to edit the scratch document, `--docs-insertion` tested the already-focused input frame in Tab 6. The normal native `insertText` command returned false and did not move the Docs caret. A trusted key moved it and exposed a trusted `keydown` in the frame, with no observed `beforeinput` or `input`. An in-memory paste event carrying `odynamics` after a typed `therm` advanced the document caret in Chrome for Testing 158.0.8127.88 and Opera GX 139.0.6053.63. One native Undo returned to the prefix caret in both browsers, and cleanup returned to the original caret. The test did not read back the document text or use the system clipboard.
+
+This identifies a candidate insertion path for a dedicated adapter. The observed caret changes and Undo do not validate formatting, suffix-only document diffs, arbitrary caret context, or a durable app-level event contract. The next adapter experiment should track a bounded prefix from trusted keys at a verified text boundary and validate real edits and formatting before enabling a host grant. No adapter or Docs permissions ship in this checkpoint.
+
 ## Implemented development boundary
 
 - One shared origin-only compatibility policy feeds popup/options, authorization and background registration. Consent and capability are displayed separately, so an old grant is never presented as working editor support.
