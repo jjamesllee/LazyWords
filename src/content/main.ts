@@ -11,6 +11,7 @@ import { correctionAt, type Correction } from '../prediction/correction';
 import { readActiveEditor, readEditorText, readPlainValue, sameEditorSnapshot, type EditorSnapshot, type EditorTextSnapshot } from './adapters/editor';
 import { placementFor } from './overlay/placement';
 import { showSuggestionOverlay } from './overlay/render';
+import { textareaMeasurements } from './overlay/textarea-wrap';
 
 type StorageChanges = Record<string, { newValue?: unknown }>;
 type Api = { runtime: { sendMessage(m: unknown): Promise<boolean>; onMessage: { addListener(fn: (m: { type?: string }) => void): void } }; storage: { local?: { get(keys: string[]): Promise<Record<string, unknown>> }; onChanged: { addListener(fn: (changes?: StorageChanges) => void): void } } };
@@ -99,6 +100,8 @@ else {
     host = showSuggestionOverlay(snapshot, completion, placement, settings.opacity, settings.acceptKey);
     shown = { snapshot, completion };
     observer = new MutationObserver(records => {
+      if (records.every(record => record.type === 'childList'
+        && [...record.addedNodes, ...record.removedNodes].every(node => textareaMeasurements.has(node)))) return;
       if (!host?.isConnected || document.activeElement !== snapshot.editor
         || records.some(record => snapshot.editor.contains(record.target) && record.type !== 'attributes')
         || !sameEditorSnapshot(readEditorText(), snapshot)) {
@@ -112,7 +115,7 @@ else {
       else if (current.left !== placement.left || current.lineLeft !== placement.lineLeft
         || current.wordLeft !== placement.wordLeft || current.top !== placement.top
         || current.lineHeight !== placement.lineHeight || current.font !== placement.font
-        || current.color !== placement.color) schedule();
+        || current.color !== placement.color || current.lineStart !== placement.lineStart) schedule();
     });
     const attributes = ['disabled', 'readonly', 'type', 'autocomplete', 'name', 'id', 'aria-label',
       'aria-labelledby', 'placeholder', 'class', 'style', 'hidden', 'inert', 'contenteditable',

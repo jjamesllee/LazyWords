@@ -1,0 +1,66 @@
+/** Temporary layout nodes are private to the extension and excluded from its own observer. */
+export const textareaMeasurements = new WeakSet<Node>();
+
+export function measureWrappedLine(
+  field: HTMLTextAreaElement, style: CSSStyleDeclaration, value: string, suffix: string,
+  prefixLength: number, width: number, lineHeight: number, font: string,
+) {
+  // Keep the initial contract to predictable LTR wrapping and measurable line spacing.
+  if (field.wrap === 'off' || style.whiteSpace !== 'pre-wrap' || style.wordBreak !== 'normal'
+    || !['normal', 'break-word'].includes(style.overflowWrap) || style.lineHeight === 'normal'
+    || !/^[\x20-\x7e\n]+$/.test(value + suffix) || !prefixLength || width <= 0) return null;
+
+  const host = document.createElement('span');
+  textareaMeasurements.add(host);
+  host.setAttribute('aria-hidden', 'true');
+  host.style.cssText = 'all:initial!important;position:fixed!important;top:0!important;left:0!important;visibility:hidden!important;pointer-events:none!important;';
+  const mirror = document.createElement('div');
+  mirror.style.cssText = 'all:initial;display:block;direction:ltr;text-align:left;white-space:pre-wrap;word-break:normal;';
+  mirror.style.width = `${width}px`;
+  mirror.style.font = font;
+  mirror.style.lineHeight = `${lineHeight}px`;
+  mirror.style.overflowWrap = style.overflowWrap;
+  const text = document.createTextNode(value);
+  mirror.append(text);
+  host.attachShadow({ mode: 'closed' }).append(mirror);
+  document.documentElement.append(host);
+
+  const range = document.createRange();
+  const caretAt = (offset: number) => {
+    range.setStart(text, offset);
+    range.collapse(true);
+    return range.getBoundingClientRect?.();
+  };
+  const characterAt = (offset: number) => {
+    range.setStart(text, offset);
+    range.setEnd(text, offset + 1);
+    return range.getBoundingClientRect?.();
+  };
+  try {
+    const box = mirror.getBoundingClientRect();
+    const verticalPadding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+    if (Math.abs(field.scrollHeight - Math.max(field.clientHeight, box.height + verticalPadding)) > 1) return null;
+    const first = characterAt(0), caret = caretAt(value.length), word = characterAt(value.length - prefixLength);
+    if (!first?.height || !caret?.height || !word?.height || Math.abs(word.top - caret.top) > 1) return null;
+
+    // The browser must keep the existing word in place when the suffix is added.
+    text.data += suffix;
+    const sameCaret = caretAt(value.length), end = caretAt(text.length);
+    if (!sameCaret?.height || !end?.height || Math.abs(sameCaret.top - caret.top) > 1
+      || Math.abs(sameCaret.left - caret.left) > 1 || Math.abs(end.top - caret.top) > 1) return null;
+
+    let low = value.lastIndexOf('\n') + 1, high = value.length - prefixLength;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      const point = characterAt(middle);
+      if (!point?.height) return null;
+      if (point.top < caret.top - 1) low = middle + 1;
+      else high = middle;
+    }
+    const start = characterAt(low);
+    if (!start?.height || Math.abs(start.left - box.left) > 1) return null;
+    return { start: low, offset: caret.left - box.left, row: Math.round((caret.top - first.top) / lineHeight) };
+  } finally {
+    host.remove();
+  }
+}

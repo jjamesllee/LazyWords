@@ -18,7 +18,7 @@ export function showSuggestionOverlay(snapshot: EditorSnapshot, completion: Comp
   if (!snapshot.rich) {
     // Let the browser lay out the actual typed text and suffix together. Canvas widths are only fit guards.
     const mirror = document.createElement('span'); mirror.style.cssText = 'color:transparent;text-shadow:none;';
-    prefix = document.createTextNode(snapshot.value.slice(snapshot.value.lastIndexOf("\n") + 1)); mirror.append(prefix); line.append(mirror);
+    prefix = document.createTextNode(snapshot.value.slice(placement.lineStart ?? snapshot.value.lastIndexOf('\n') + 1)); mirror.append(prefix); line.append(mirror);
   }
   const ghost = document.createElement('span'); ghost.className = 'lw-ghost';
   ghost.style.cssText = 'margin:0;padding:0;border:0;'; ghost.style.opacity = String(opacity); ghost.textContent = completion.suffix;

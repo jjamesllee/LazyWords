@@ -1,6 +1,6 @@
 # Browser and editor compatibility
 
-Status 2026-11-29, v0.10.4. The development extension was tested in disposable Edge, Opera GX and Chrome for Testing profiles. Test-only grants are distinct from the standard browser consent flow.
+Status 2026-11-29, v0.10.5. The development extension was tested in disposable Edge, Opera GX and Chrome for Testing profiles. Test-only grants are distinct from the standard browser consent flow.
 
 | Target | Status |
 |---|---|
@@ -9,7 +9,7 @@ Status 2026-11-29, v0.10.4. The development extension was tested in disposable E
 | Instagram | Exact www origin is listed in Websites. Live comments, captions, and DMs are release gates. The development build has no verified Instagram-specific editor contract. |
 | Google Docs | Unavailable in this build. A live test document showed canvas caret rendering and an input frame without a native text anchor in Chrome for Testing and Opera GX. No safe prefix/insertion contract or undo validated. See [Phase 5 assessment](google-docs-feasibility.md). |
 | WordCounter | Live empty textarea passed suggestion, Tab acceptance and Undo in isolated Chrome for Testing and Opera GX at a 1200 × 800 test viewport with a test-only exact host grant. The standard permission prompt was outside this test. |
-| Standard inputs and textareas | End-caret completion and native undo verified in fixtures. Explicit unwrapped textarea lines verified in the Chrome preview. Plain-field autocorrect verified independently of autocomplete in Opera GX, Edge and Chrome for Testing. |
+| Standard inputs and textareas | End-caret completion and native undo verified in fixtures. Chrome for Testing and Opera GX passed fixed-line-height soft wrapping and vertical scrolling cases. Wrapped text is limited to ordinary ASCII layout and suffixes that stay on the active line. Plain-field autocorrect was verified independently in Opera GX, Edge and Chrome for Testing. |
 | Generic contenteditable | Experimental DIV/P adapter. Chrome for Testing and Opera GX accepted a completion at an italic caret after a bold span and restored the exact original markup with undo. Broader layout cases and site-specific editors remain open. |
 | ProseMirror/Tiptap, Quill, Lexical, Slate, Notion | Recognized framework editors excluded; negative fixtures pass, dedicated adapters pending |
 

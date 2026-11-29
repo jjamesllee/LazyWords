@@ -40,6 +40,8 @@ Chrome for Testing 158.0.8127.88 and Opera GX 139.0.6053.63 opened the user-appr
 
 The undo safety preflight could not confirm an empty undo stack, so the dummy edit was skipped and the document was left unchanged. No extension host grant was added, document text was not collected, and other document tabs were not tested. The reusable `--docs-probe` mode takes an approved test document URL from `LAZYWORDS_DEV_DOC` and performs metadata-only checks. It does not enable screen-reader support or edit text. Bounded prefix access and undoable insertion through a supported interface remain open.
 
+The optional `--docs-screen-reader` mode repeats the Tab 6 check in a disposable browser profile and uses Google's documented shortcut to enable its Accessibility menu. Chrome verified that the menu appeared. The caret stayed in the separate input frame, and its collapsed selection still had no text node anchor. An Opera GX attempt timed out before returning comparable results. Neither trial wrote to the document or changed the user's regular browser profile. [Google's screen-reader documentation](https://support.google.com/docs/answer/6282736?hl=en)
+
 ## Implemented development boundary
 
 - One shared origin-only compatibility policy feeds popup/options, authorization and background registration. Consent and capability are displayed separately, so an old grant is never presented as working editor support.

@@ -1,7 +1,10 @@
 import type { EditorSnapshot } from '../adapters/editor';
 import { richCaretRect } from '../adapters/rich-text';
+import { measureWrappedLine } from './textarea-wrap';
 
-export type Placement = { left: number; lineLeft: number; wordLeft: number; top: number; lineHeight: number; font: string; color: string };
+export type Placement = { left: number; lineLeft: number; wordLeft: number; top: number; lineHeight: number; font: string; color: string; lineStart?: number };
+
+let measurementContext: CanvasRenderingContext2D | null = null;
 
 function preservesViewportGeometry(style: CSSStyleDeclaration, root: boolean) {
   if (style.zoom !== '1' && style.zoom !== 'normal') return false;
@@ -22,16 +25,24 @@ export function placementFor(snapshot: EditorSnapshot, suffix: string): Placemen
   const style = getComputedStyle(styleElement), rect = element.getBoundingClientRect();
   if (style.direction !== 'ltr' || style.writingMode !== 'horizontal-tb' || !['start', 'left'].includes(style.textAlign) || style.letterSpacing !== 'normal' && parseFloat(style.letterSpacing) !== 0 || style.textIndent !== '0px' || style.textTransform !== 'none' || style.getPropertyValue('-webkit-text-security') && style.getPropertyValue('-webkit-text-security') !== 'none') return null;
   if (style.wordSpacing && style.wordSpacing !== 'normal' && parseFloat(style.wordSpacing) !== 0) return null;
+  const clipping: { parent: HTMLElement; horizontal: boolean; vertical: boolean }[] = [];
+  let outsideEditor = false;
   for (let parent: HTMLElement | null = styleElement; parent; parent = parent.parentElement) {
-    const s = getComputedStyle(parent);
+    const s = parent === styleElement ? style : getComputedStyle(parent);
     if (!preservesViewportGeometry(s, parent === document.documentElement)) return null;
+    if (outsideEditor && parent !== document.documentElement && (s.overflowX !== 'visible' || s.overflowY !== 'visible')) {
+      clipping.push({ parent, horizontal: s.overflowX !== 'visible', vertical: s.overflowY !== 'visible' });
+    }
+    if (parent === element) outsideEditor = true;
   }
   if (rect.width <= 0 || rect.height <= 0 || Math.abs(rect.width - element.offsetWidth) > 1) return null;
-  const context = document.createElement('canvas').getContext('2d');
+  const context = measurementContext ??= document.createElement('canvas').getContext('2d');
   if (!context) return null;
   context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
   const width = context.measureText(suffix).width;
   let left: number, lineLeft: number, top: number;
+  let lineStart: number | undefined;
+  const prefix = snapshot.choices[0]?.prefix ?? '';
   let lineHeight = style.lineHeight === 'normal' ? parseFloat(style.fontSize) * 1.2 : parseFloat(style.lineHeight);
   if (snapshot.rich) {
     const caret = richCaretRect(snapshot.rich);
@@ -47,32 +58,36 @@ export function placementFor(snapshot: EditorSnapshot, suffix: string): Placemen
     if (scrollTop && style.lineHeight === 'normal') return null;
     const lines = snapshot.value.split('\n');
     const currentLine = lines.at(-1)!;
-    const offset = context.measureText(currentLine).width;
+    let offset = context.measureText(currentLine).width;
     const horizontalPadding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
     const borderWidth = parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
     const available = textarea
       ? element.clientWidth - horizontalPadding
       : rect.width - borderWidth - horizontalPadding;
+    let row = lines.length - 1;
+    if (textarea && (offset > available || lines.slice(0, -1).some(line => context.measureText(line).width > available))) {
+      const wrapped = measureWrappedLine(element, style, snapshot.value, suffix, prefix.length, available, lineHeight, context.font);
+      if (!wrapped) return null;
+      ({ start: lineStart, offset, row } = wrapped);
+    }
     if (offset + width > available) return null;
-    if (lines.length > 1 && lines.slice(0, -1).some(line => context.measureText(line).width > available)) return null;
     lineLeft = rect.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
     left = lineLeft + offset;
     const contentTop = rect.top + parseFloat(style.borderTopWidth);
     top = contentTop + (element instanceof HTMLInputElement
       ? (element.clientHeight - lineHeight) / 2
-      : parseFloat(style.paddingTop) + (lines.length - 1) * lineHeight - scrollTop);
+      : parseFloat(style.paddingTop) + row * lineHeight - scrollTop);
     if (textarea && (top < contentTop || top + lineHeight > contentTop + element.clientHeight)) return null;
   }
   if (![left, top, lineHeight].every(Number.isFinite) || lineHeight <= 0) return null;
   // A tall textarea may extend below the viewport while its active line is visible.
   if (lineLeft < 0 || top < 0 || left + width > innerWidth || top + lineHeight > innerHeight) return null;
-  for (let parent = element.parentElement; parent && parent !== document.documentElement; parent = parent.parentElement) {
-    const style = getComputedStyle(parent);
+  for (const { parent, horizontal, vertical } of clipping) {
     const bounds = parent.getBoundingClientRect();
-    if (style.overflowX !== 'visible' && (lineLeft < bounds.left || left + width > bounds.right)) return null;
-    if (style.overflowY !== 'visible' && (top < bounds.top || top + lineHeight > bounds.bottom)) return null;
+    if (horizontal && (lineLeft < bounds.left || left + width > bounds.right)) return null;
+    if (vertical && (top < bounds.top || top + lineHeight > bounds.bottom)) return null;
   }
-  const prefix = snapshot.choices[0]?.prefix ?? '';
   const wordLeft = left - context.measureText(prefix).width;
-  return { left, lineLeft, wordLeft, top, lineHeight, font: context.font, color: style.color };
+  return { left, lineLeft, wordLeft, top, lineHeight, font: context.font, color: style.color,
+    ...(lineStart === undefined ? {} : { lineStart }) };
 }

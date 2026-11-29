@@ -321,6 +321,33 @@ async function verifyEditorsAndLearning(browser, worker) {
   await press(writing, 'z', 'KeyZ', 90, undefined, 2);
   assert.equal(await writing.evaluate(textArea + '.value'), text + 'm');
 
+  const wrappedText = 'sample sample sample sample ther';
+  await writing.evaluate(`(() => {
+    const field = ${textArea};
+    field.style.width = '230px';
+    field.style.whiteSpace = 'pre-wrap';
+    field.style.overflowWrap = 'break-word';
+    field.value = ${JSON.stringify(wrappedText)};
+    field.setSelectionRange(field.value.length, field.value.length);
+    field.scrollTop = 0;
+  })()`);
+  await press(writing, 'm', 'KeyM', 77, 'm');
+  await waitFor(() => writing.evaluate(overlay), 'completion on a wrapped textarea line');
+  await press(writing, 'Tab', 'Tab', 9);
+  assert.equal(await writing.evaluate(textArea + '.value'), wrappedText + 'modynamics');
+  await press(writing, 'z', 'KeyZ', 90, undefined, 2);
+  assert.equal(await writing.evaluate(textArea + '.value'), wrappedText + 'm');
+  assert.equal(await writing.evaluate('document.querySelector("html > span[aria-hidden=true]") === null'), true);
+  await writing.evaluate(`(() => {
+    const field = ${textArea};
+    field.style.width = '110px';
+    field.value = 'sample sample ther';
+    field.setSelectionRange(field.value.length, field.value.length);
+  })()`);
+  await press(writing, 'm', 'KeyM', 77, 'm');
+  await delay(180);
+  assert.equal(await writing.evaluate(overlay), false, 'A suffix that would wrap must stay hidden.');
+
   const editor = 'document.querySelector("[aria-label=Draft]")';
   await writing.evaluate(`(() => { const rich = ${editor}; rich.focus(); const node = rich.querySelector("i").firstChild; getSelection().collapse(node, node.length); })()`);
   await press(writing, 'o', 'KeyO', 79, 'o');
@@ -357,7 +384,8 @@ async function verifySettingsTab(browser, worker) {
 
 const executable = process.argv[2];
 const liveWordCounter = process.argv[3] === '--wordcounter';
-const docsProbe = process.argv[3] === '--docs-probe';
+const docsScreenReader = process.argv[3] === '--docs-screen-reader';
+const docsProbe = process.argv[3] === '--docs-probe' || docsScreenReader;
 if (process.argv[3] && !liveWordCounter && !docsProbe) throw new Error('Unknown browser fixture mode.');
 if (process.platform !== 'win32' || !executable) {
   throw new Error('Pass the path to a Chromium test browser executable on Windows.');
@@ -438,16 +466,35 @@ try {
     assert.ok(point, 'No visible Tab 6 canvas point.');
     await tab.send('Input.dispatchMouseEvent', { ...point, type: 'mousePressed', button: 'left', clickCount: 1 });
     await tab.send('Input.dispatchMouseEvent', { ...point, type: 'mouseReleased', button: 'left', clickCount: 1 });
-    console.log(await tab.evaluate(`(() => {
+    const readCaretMetadata = `(() => {
+      const item = document.querySelector('[role="treeitem"][aria-selected="true"]');
       const frame = document.querySelector('iframe.docs-texteventtarget-iframe');
       const selection = frame?.contentDocument?.getSelection();
       const caret = [...document.querySelectorAll('.kix-cursor-caret')].find(node => node.getBoundingClientRect().height > 0);
-      const undo = document.getElementById('undo');
-      return { inputFrameFocused: Boolean(frame && document.activeElement === frame), frameSelectionCollapsed: selection?.isCollapsed,
+      const undo = document.querySelector('#undo, [role="button"][aria-label^="Undo"], [role="button"][data-tooltip^="Undo"]');
+      const menuItems = [...document.querySelectorAll('#docs-menubar [role="menuitem"]')];
+      const menu = menuItems.find(item => item.textContent.trim() === 'Accessibility');
+      return { selectedTab6: Boolean(item && (item.getAttribute('aria-label') === 'Tab 6' || item.textContent.trim() === 'Tab 6')),
+        accessibilityMenuVisible: Boolean(menu?.getClientRects().length),
+        toolsMenuVisible: menuItems.some(item => item.textContent.trim() === 'Tools' && item.getClientRects().length),
+        viewerIndicator: [...document.querySelectorAll('button, [role="button"]')].some(control => /^(View only|Request edit access)$/.test((control.getAttribute('aria-label') || control.textContent).trim()) && control.getClientRects().length),
+        inputFrameFocused: Boolean(frame && document.activeElement === frame), frameSelectionCollapsed: selection?.isCollapsed,
         frameSelectionHasTextAnchor: selection?.anchorNode?.nodeType === Node.TEXT_NODE,
         overlayCaretVisible: Boolean(caret), writableBridge: frame?.contentDocument?.activeElement?.isContentEditable === true,
-        undoControl: undo ? { ariaDisabled: undo.getAttribute('aria-disabled'), disabled: undo.hasAttribute('disabled') } : null };
-    })()`));
+        undoControl: undo ? { ariaDisabled: undo.getAttribute('aria-disabled'), disabled: undo.hasAttribute('disabled'),
+          visible: Boolean(undo.getClientRects().length), disabledClass: [...undo.classList].some(name => name.endsWith('-disabled')) } : null };
+    })()`;
+    const baseline = await tab.evaluate(readCaretMetadata);
+    console.log({ baseline });
+    if (docsScreenReader) {
+      assert.ok(baseline.selectedTab6 && baseline.inputFrameFocused, 'Tab 6 must still own editing focus.');
+      if (!baseline.accessibilityMenuVisible) await press(tab, 'z', 'KeyZ', 90, undefined, 3);
+      const screenReader = await waitFor(async () => {
+        const metadata = await tab.evaluate(readCaretMetadata);
+        return metadata.accessibilityMenuVisible && metadata.selectedTab6 && metadata;
+      }, 'Google Docs accessibility menu');
+      console.log({ screenReader });
+    }
   }]] : liveWordCounter ? [['wordcounter', wordCounter, async (browser, worker, version) => {
     await setStorage(worker, { ['site:v1:' + wordCounter]: { enabled: true, paused: false } });
     await waitFor(async () => (await worker.evaluate('chrome.scripting.getRegisteredContentScripts()')).length === 1, 'WordCounter registration');
@@ -497,7 +544,7 @@ try {
       console.log(version + ' two pre-opened fixture tabs passed enable, resize, acceptance, undo, pause, resume and disable, including a translated field.');
       console.log(version + ' completed offline with no HTTP activity from the observed tab and worker. ' + JSON.stringify(measurements));
       await verifyEditorsAndLearning(browser, worker);
-      console.log(version + ' passed scrolled textarea and formatted undo, and blocked learning for unknown typos, chat routes and excluded origins.');
+      console.log(version + ' passed wrapped and scrolled textarea undo, formatted undo, and protected learning exclusions.');
     }],
   ];
   const failures = [];
