@@ -219,3 +219,7 @@ Chrome for Testing 158.0.8127.88 and Opera GX 139.0.6053.63 passed the isolated 
 ### Same-origin embedded fields, 2026-11-30, v0.10.15
 
 231 automated checks passed. Isolated Chrome and Opera GX fixture runs with --plain-frames verified completion, native Undo, hidden-frame exclusion and pause cleanup in an authorized same-origin iframe. The fixture confirmed no personal learning writes from within the frame. Worker checks rejected mismatched and opaque origins and frame requests for learning or autocorrect.
+
+### Structured rich editors, 2026-11-30, v0.10.16
+
+232 automated checks passed. Isolated Chrome and Opera GX accepted a completion in an italicized ordered-list item with sibling items, a heading, an unordered list and a block quote. Undo restored the exact markup. The full generic browser fixtures passed in both, including lifecycle, offline typing, resize, wrapped textareas, open shadow roots and protected-field exclusions.

@@ -413,6 +413,26 @@ async function verifyEditorsAndLearning(browser, worker) {
     assert.equal(await writing.evaluate(editor + '.innerHTML'), original);
   }
 
+  const structured = 'document.getElementById("structured-editor-fixture")';
+  await writing.evaluate(`(() => {
+    const editor = document.createElement('div');
+    editor.id = 'structured-editor-fixture';
+    editor.contentEditable = 'true';
+    editor.innerHTML = '<h2>Title</h2><ol><li>Before</li><li><i>ther</i></li><li>After</li></ol><ul><li>Another list</li></ul><blockquote>Quoted text</blockquote>';
+    document.body.prepend(editor);
+    const target = editor.querySelector('i');
+    target.scrollIntoView({ block: 'center' });
+    editor.focus({ preventScroll: true });
+    getSelection().collapse(target.firstChild, 4);
+  })()`);
+  await press(writing, 'm', 'KeyM', 77, 'm');
+  await waitFor(() => writing.evaluate(overlay), 'completion in a formatted list item');
+  const originalMarkup = await writing.evaluate(structured + '.innerHTML');
+  await press(writing, 'Tab', 'Tab', 9);
+  assert.equal(await writing.evaluate(structured + '.innerHTML'), originalMarkup.replace('<i>therm</i>', '<i>thermodynamics</i>'));
+  await press(writing, 'z', 'KeyZ', 90, undefined, 2);
+  assert.equal(await writing.evaluate(structured + '.innerHTML'), originalMarkup);
+
   await writing.evaluate(`document.querySelector('input[type=text]').style.webkitTextSecurity = 'disc'`);
   await typePrefix(writing);
   await delay(180);

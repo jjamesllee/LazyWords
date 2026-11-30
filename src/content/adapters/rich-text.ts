@@ -2,14 +2,17 @@ import { safeFieldMetadata, visibleEditor, referencedLabels, visibleTextStyle } 
 
 export type RichSnapshot = Readonly<{ editor: HTMLElement; value: string; caret: number; anchor: Text; offset: number; range: Range }>;
 const inlineTags = new Set(['SPAN', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'SUB', 'SUP']);
-const blockTags = new Set(['DIV', 'P']);
+const editingRootTags = new Set(['DIV', 'P']);
+const headingTags = new Set(['H1', 'H2', 'H3', 'H4', 'H5', 'H6']);
+const listTags = new Set(['OL', 'UL']);
+const blockTags = new Set([...editingRootTags, ...headingTags, ...listTags, 'LI', 'BLOCKQUOTE']);
 const semanticEditorTags = new Set(['ARTICLE', 'SECTION']);
 const frameworkSelector = '.ProseMirror, .tiptap, .ql-editor, [data-slate-editor], [data-lexical-editor], [data-contents], [data-block], [data-editor], [data-block-id], [data-slate-node], .notion-page-block';
 
 /** Capability preflight uses metadata only; never inspect text in an unknown or sensitive editor. */
 export function safeRichEditor(editor: HTMLElement): boolean {
   if (!editor.isConnected || !visibleEditor(editor) || !['true', '', 'plaintext-only'].includes(editor.getAttribute('contenteditable') ?? 'false')) return false;
-  if (!blockTags.has(editor.tagName) && !(semanticEditorTags.has(editor.tagName) && editor.getAttribute('role') === 'textbox')) return false;
+  if (!editingRootTags.has(editor.tagName) && !(semanticEditorTags.has(editor.tagName) && editor.getAttribute('role') === 'textbox')) return false;
   if (editor.closest(frameworkSelector) || editor.parentElement?.closest('[contenteditable]')) return false;
   const elements = [editor];
   const walker = document.createTreeWalker(editor, NodeFilter.SHOW_ELEMENT);
@@ -23,7 +26,11 @@ export function safeRichEditor(editor: HTMLElement): boolean {
     if (element !== editor && !inlineTags.has(element.tagName) && !blockTags.has(element.tagName) && element.tagName !== 'BR') return false;
     if (element.matches(frameworkSelector) || element !== editor && element.hasAttribute('contenteditable') || element.hidden || element.getAttribute('aria-hidden') === 'true' || element.getAttribute('aria-disabled') === 'true' || element.getAttribute('aria-readonly') === 'true') return false;
     const role = element.getAttribute('role');
-    if (role && role !== 'textbox' && role !== 'paragraph' && role !== 'generic') return false;
+    if (role && role !== 'textbox' && role !== 'paragraph' && role !== 'generic'
+      && !(role === 'heading' && headingTags.has(element.tagName))
+      && !(role === 'list' && listTags.has(element.tagName))
+      && !(role === 'listitem' && element.tagName === 'LI')
+      && !(role === 'blockquote' && element.tagName === 'BLOCKQUOTE')) return false;
     if (!safeFieldMetadata({ tag: 'TEXTAREA', type: 'textarea', autocomplete: element.getAttribute('autocomplete') ?? '',
       hints: [referencedLabels(element), element.id, element.getAttribute('name'), element.getAttribute('aria-label'), element.getAttribute('data-placeholder')].join(' '), disabled: false, readOnly: false, connected: true })) return false;
     if (element !== editor && !visibleTextStyle(getComputedStyle(element))) return false;

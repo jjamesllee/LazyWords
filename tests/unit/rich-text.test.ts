@@ -40,6 +40,16 @@ describe('generic rich text capability and snapshots', () => {
     root.setAttribute('role', 'textbox');
     expect(readActiveEditor()?.choices[0]?.suffix).toBe('odynamics');
   });
+  it('keeps neighboring text in headings, list items and quotes outside the current prefix', () => {
+    const root = rich('<h2 role="heading">Title</h2><ol role="list"><li role="listitem">before</li><li><i>therm</i></li><li>after</li></ol><blockquote>Quote</blockquote>');
+    const anchor = root.querySelector('i')!.firstChild!;
+    caret(anchor, 5);
+    const snapshot = readRichEditor(root)!;
+    expect(snapshot.value.slice(snapshot.caret - 6, snapshot.caret + 1)).toBe('\ntherm\n');
+    expect(readActiveEditor()?.choices[0]?.suffix).toBe('odynamics');
+    root.querySelector('i')!.setAttribute('role', 'listitem');
+    expect(readRichEditor(root)).toBeNull();
+  });
   it('rejects non-collapsed, foreign, element-node and unfocused selections', () => {
     const root = rich('therm'); const range = document.createRange(); range.selectNodeContents(root);
     document.getSelection()!.removeAllRanges(); document.getSelection()!.addRange(range); expect(readRichEditor(root)).toBeNull();
