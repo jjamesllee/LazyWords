@@ -1,13 +1,13 @@
 # Browser and editor compatibility
 
-Status 2026-11-29, v0.10.12. The development extension was tested in disposable Edge, Opera GX and Chrome for Testing profiles. Test-only grants are distinct from the standard browser consent flow.
+Status 2026-11-29, v0.10.13. The development extension was tested in disposable Edge, Opera GX and Chrome for Testing profiles. Test-only grants are distinct from the standard browser consent flow.
 
 | Target | Status |
 |---|---|
 | Chrome | Chrome for Testing 158.0.8127.88 tested installed with exact development build for startup and reset, and a fixture pregrant for live settings, autocomplete, autocorrect and generic rich text. The synthetic two-tab activation and resize regression passed on the inactive desktop. Standard Chrome consent flow remains open. |
 | Opera / Opera GX | Opera GX 139.0.6053.63 tested with fixture-scoped access for personalization, plain-field autocorrect and generic rich text. The synthetic two-tab activation and resize regression passed on the inactive desktop. Standard Opera and actual permission prompt remain open. |
 | Instagram | Exact www origin is listed in Websites. Live comments, captions, and DMs are release gates. The development build has no verified Instagram-specific editor contract. |
-| Google Docs | Opt-in end-of-document preview. Use Ctrl+End, space, then begin a word. Installed Chrome for Testing and Opera GX verified exact bold suffix insertion and Undo on a real test document. Full compatibility remains a release gate. See [Google Docs evidence](google-docs-feasibility.md). |
+| Google Docs | Opt-in preview with automatic suggestions via Docs screen reader and Braille support. The live fixture checks end-of-draft and interior acceptance, right-hand preservation, mid-word suppression, and native Undo. The prior Ctrl+End fallback remains available. Full compatibility remains a release gate. See [Google Docs evidence](google-docs-feasibility.md). |
 | WordCounter | Live empty textarea passed suggestion, Tab acceptance and Undo in isolated Chrome for Testing and Opera GX at a 1200 × 800 test viewport with a test-only exact host grant. The standard permission prompt was outside this test. |
 | Standard inputs and textareas | Completion and native Undo verified at draft ends, before existing words and paragraphs, and on supported wrapped and scrolled lines. Native controls inside open shadow roots are supported in the tested generic fixtures. Plain-field autocorrect was verified independently in Opera GX, Edge and Chrome for Testing. |
 | Generic contenteditable | Experimental DIV/P and semantic textbox adapter. Chrome for Testing and Opera GX accepted a completion at an italic caret after a bold span and restored the exact original markup with Undo. Broader layouts and site-specific editors remain open. |

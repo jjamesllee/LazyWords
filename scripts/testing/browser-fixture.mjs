@@ -185,7 +185,7 @@ async function verifyLifecycle(browser, worker) {
   const tabs = await Promise.all(['/first', '/second'].map(path => openTarget(browser, origin + path)));
   for (const tab of tabs) {
     await tab.send('Runtime.enable');
-    await waitFor(() => tab.evaluate('document.readyState === "complete"'), 'fixture load');
+    await waitFor(() => tab.evaluate('document.readyState === "complete" && Boolean(document.querySelector("input[type=text]"))'), 'fixture load');
   }
   await tabs[1].evaluate("document.querySelector('input[type=text]').parentElement.style.transform = 'translate(16px, 8px)'");
   const stored = () => worker.evaluate('chrome.scripting.getRegisteredContentScripts()');
@@ -468,7 +468,9 @@ const accessRequest = process.argv[3] === '--access-request';
 const docsScreenReader = process.argv[3] === '--docs-screen-reader';
 const docsInsertion = process.argv[3] === '--docs-insertion';
 const docsContinuous = process.argv[3] === '--docs-continuous';
-const docsAdapter = process.argv[3] === '--docs-adapter' || docsContinuous;
+const docsAutoReload = process.argv[3] === '--docs-auto-reload';
+const docsAuto = process.argv[3] === '--docs-auto' || docsAutoReload;
+const docsAdapter = process.argv[3] === '--docs-adapter' || docsContinuous || docsAuto;
 const docsProbe = process.argv[3] === '--docs-probe' || docsScreenReader || docsInsertion || docsAdapter;
 if (process.argv[3] && !liveWordCounter && !docsProbe && !accessRequest) throw new Error('Unknown browser fixture mode.');
 if (process.platform !== 'win32' || !executable) {
@@ -577,7 +579,9 @@ try {
       const item = document.querySelector('[role="treeitem"][aria-selected="true"]');
       const frame = document.querySelector('iframe.docs-texteventtarget-iframe');
       const selection = frame?.contentDocument?.getSelection();
-      const caret = [...document.querySelectorAll('.kix-cursor-caret')].find(node => node.getBoundingClientRect().height > 0);
+      const caretNodes = [...document.querySelectorAll('.kix-cursor-caret')].filter(node => node.getBoundingClientRect().height > 0);
+      const localCarets = caretNodes.length > 1 ? caretNodes.filter(node => getComputedStyle(node).borderColor === 'rgb(0, 0, 0)') : caretNodes;
+      const caret = localCarets.length === 1 ? localCarets[0] : undefined;
       const undo = document.querySelector('#undo, [role="button"][aria-label^="Undo"], [role="button"][data-tooltip^="Undo"]');
       const menuItems = [...document.querySelectorAll('#docs-menubar [role="menuitem"]')];
       const menu = menuItems.find(item => item.textContent.trim() === 'Accessibility');
@@ -597,6 +601,18 @@ try {
     console.log({ baseline });
     if (docsAdapter) {
       assert.ok(baseline.selectedTab6 && baseline.inputFrameFocused && baseline.writableBridge);
+      let automaticInitial;
+      if (docsAuto) {
+        if (!baseline.accessibilityMenuVisible) await press(tab, 'z', 'KeyZ', 90, undefined, 3);
+        await waitFor(async () => (await tab.evaluate(readCaretMetadata)).accessibilityMenuVisible, 'screen-reader mode');
+        if (!(await tab.evaluate(readCaretMetadata)).frameSelectionHasTextAnchor) await press(tab, 'h', 'KeyH', 72, undefined, 3);
+        await waitFor(async () => (await tab.evaluate(readCaretMetadata)).frameSelectionHasTextAnchor, 'Braille text caret');
+        // Navigate to the end before activating the extension, only to prepare scratch space.
+        await press(tab, 'End', 'End', 35, undefined, 2);
+        await delay(250);
+        automaticInitial = await tab.evaluate(readCaretMetadata);
+        assert.ok(automaticInitial.selectedTab6 && automaticInitial.inputFrameFocused);
+      }
       const currentAddress = new URL(await tab.evaluate('location.href'));
       assert.equal(currentAddress.origin, address.origin);
       assert.ok(currentAddress.pathname.includes(`/d/${address.pathname.split('/')[3]}/edit`));
@@ -615,7 +631,7 @@ try {
           context: contextId && await tab.evaluate('({ topFrame: window === top, runtime: Boolean(chrome.runtime?.id), controller: typeof globalThis.__lazywordsStart })', contextId).catch(() => null) });
         throw error;
       }
-      if (docsContinuous) {
+      if (docsContinuous || docsAutoReload) {
         const previousContext = tab.isolatedContext(topFrameId);
         await tab.send('Page.reload');
         await waitFor(async () => {
@@ -624,16 +640,30 @@ try {
           return tab.evaluate('typeof globalThis.__lazywordsStart === "function"', contextId).catch(() => false);
         }, 'Docs preview on reload', 15000);
         await waitFor(async () => (await tab.evaluate(readCaretMetadata)).selectedTab6, 'scratch Tab 6 after reload', 15000);
-        assert.equal(await tab.evaluate(`Boolean(document.elementFromPoint(${point.x}, ${point.y})?.closest('.kix-appview-editor'))`), true);
-        await tab.send('Input.dispatchMouseEvent', { ...point, type: 'mousePressed', button: 'left', clickCount: 1 });
-        await tab.send('Input.dispatchMouseEvent', { ...point, type: 'mouseReleased', button: 'left', clickCount: 1 });
+        const focusPoint = automaticInitial ? { x: automaticInitial.caretX + 35, y: automaticInitial.caretY + automaticInitial.caretHeight / 2 } : point;
+        await waitFor(() => tab.evaluate(`Boolean(document.elementFromPoint(${focusPoint.x}, ${focusPoint.y})?.closest('.kix-appview-editor'))`), 'scratch editor visible after reload');
+        await tab.send('Input.dispatchMouseEvent', { ...focusPoint, type: 'mousePressed', button: 'left', clickCount: 1 });
+        await tab.send('Input.dispatchMouseEvent', { ...focusPoint, type: 'mouseReleased', button: 'left', clickCount: 1 });
         await waitFor(async () => (await tab.evaluate(readCaretMetadata)).inputFrameFocused, 'Docs input focus after reload');
+        if (automaticInitial) {
+          const reopened = await tab.evaluate(readCaretMetadata);
+          console.log({ settingsAfterReload: reopened.accessibilityMenuVisible, textCaretAfterReload: reopened.frameSelectionHasTextAnchor });
+          if (!reopened.frameSelectionHasTextAnchor) {
+            console.log('This disposable profile did not retain Docs Braille mode. No scratch edit attempted after reload.');
+            return;
+          }
+          assert.ok(reopened.selectedTab6 && reopened.frameSelectionHasTextAnchor
+            && reopened.caretX === automaticInitial.caretX && reopened.caretY === automaticInitial.caretY,
+          'The accessible scratch caret must remain at the original position after a reload.');
+        }
       }
       await delay(350);
       if (process.env.LAZYWORDS_DOCS_BOLD === '1') await press(tab, 'b', 'KeyB', 66, undefined, 2);
-      await press(tab, 'End', 'End', 35, undefined, 2);
-      await delay(250);
-      const initial = await tab.evaluate(readCaretMetadata);
+      const initial = automaticInitial ?? await (async () => {
+        await press(tab, 'End', 'End', 35, undefined, 2);
+        await delay(250);
+        return tab.evaluate(readCaretMetadata);
+      })();
       const same = (a, b) => a.caretX === b.caretX && a.caretY === b.caretY;
       const capture = async (stage, end) => {
         if (process.env.LAZYWORDS_DOCS_CAPTURE !== '1') return;
@@ -643,42 +673,80 @@ try {
         await writeFile(resolve(`.docs-scratch-${stage}.png`), Buffer.from(data, 'base64'));
       };
       try {
-        await typeText(tab, ' therm');
-        await waitFor(() => tab.evaluate(overlay), 'Docs adapter suggestion');
-        const prefix = await tab.evaluate(readCaretMetadata);
-        assert.ok(prefix.selectedTab6 && prefix.inputFrameFocused && !same(initial, prefix));
-        await capture('prefix', prefix);
-        await press(tab, 'Tab', 'Tab', 9);
-        const accepted = await waitFor(async () => {
-          const state = await tab.evaluate(readCaretMetadata);
-          return state.selectedTab6 && state.inputFrameFocused && !same(state, prefix) && state;
-        }, 'Docs adapter suffix insertion');
-        await capture('accepted', accepted);
-        if (docsContinuous) {
-          await typeText(tab, ' tempq');
-          await press(tab, 'Backspace', 'Backspace', 8);
-          await waitFor(() => tab.evaluate(overlay), 'Docs completion after an in-word Backspace');
-          const secondPrefix = await tab.evaluate(readCaretMetadata);
-          assert.ok(secondPrefix.selectedTab6 && secondPrefix.inputFrameFocused && !same(accepted, secondPrefix));
+        if (docsAuto) {
+          const boundary = (left, right) => tab.evaluate(`(() => {
+            const frame = document.querySelector('iframe.docs-texteventtarget-iframe');
+            const s = frame?.contentDocument?.getSelection();
+            if (!(s?.isCollapsed && s.anchorNode?.nodeType === Node.TEXT_NODE)) return false;
+            const start = Math.max(0, s.anchorOffset - ${left.length});
+            return s.anchorNode.substringData(start, s.anchorOffset - start) === ${JSON.stringify(left)}
+              && s.anchorNode.substringData(s.anchorOffset, ${right.length}) === ${JSON.stringify(right)};
+          })()`);
+            await typeText(tab, ' therm');
+            await waitFor(() => tab.evaluate(overlay), 'automatic Docs suggestion at the end of a draft');
+            await press(tab, 'Tab', 'Tab', 9);
+            await waitFor(() => boundary('thermodynamics', ''), 'exact Docs suffix at the end of a draft');
+            await press(tab, 'z', 'KeyZ', 90, undefined, 2);
+            await waitFor(() => boundary('therm', ''), 'exact Docs Undo at the end of a draft');
+            await typeText(tab, ' th right');
+            await press(tab, 'ArrowLeft', 'ArrowLeft', 37, undefined, 2);
+            await press(tab, 'ArrowLeft', 'ArrowLeft', 37);
+            await waitFor(() => boundary('th', ' right'), 'scratch boundary before following text');
+            await typeText(tab, 'erm');
+            await waitFor(() => tab.evaluate(overlay), 'automatic Docs suggestion without activation key');
+            assert.equal(await boundary('therm', ' right'), true);
+          await capture('auto-prefix', await tab.evaluate(readCaretMetadata));
+            await press(tab, 'Tab', 'Tab', 9);
+            await waitFor(() => boundary('thermodynamics', ' right'), 'exact Docs suffix with right-hand text preserved');
+          await capture('auto-accepted', await tab.evaluate(readCaretMetadata));
+            await press(tab, 'z', 'KeyZ', 90, undefined, 2);
+            await waitFor(() => boundary('therm', ' right'), 'exact Docs Undo with right-hand text preserved');
+          await capture('auto-undone', await tab.evaluate(readCaretMetadata));
+            await press(tab, 'ArrowLeft', 'ArrowLeft', 37);
+            await typeText(tab, 'm');
+            await waitFor(() => boundary('therm', 'm right'), 'scratch mid-word caret');
+            await delay(150);
+            assert.equal(await tab.evaluate(overlay), false, 'A non-boundary inside an existing word must not show suggestions.');
+            console.log(version + ' passed automatic Docs suggestions, exact insertion, right-hand text preservation and Undo.');
+          } else {
+          await typeText(tab, ' therm');
+          await waitFor(() => tab.evaluate(overlay), 'Docs adapter suggestion');
+          const prefix = await tab.evaluate(readCaretMetadata);
+          assert.ok(prefix.selectedTab6 && prefix.inputFrameFocused && !same(initial, prefix));
+          await capture('prefix', prefix);
           await press(tab, 'Tab', 'Tab', 9);
-          const secondAccepted = await waitFor(async () => {
+          const accepted = await waitFor(async () => {
             const state = await tab.evaluate(readCaretMetadata);
-            return state.selectedTab6 && state.inputFrameFocused && !same(state, secondPrefix) && state;
-          }, 'Docs second suffix insertion');
-          await capture('continuous', secondAccepted);
-          await press(tab, 'z', 'KeyZ', 90, undefined, 2);
-          await waitFor(async () => same(await tab.evaluate(readCaretMetadata), secondPrefix), 'Docs Undo for second suffix');
-          await capture('continuous-undo', secondPrefix);
-          console.log(version + ' passed consecutive completions, Backspace and Undo in the Docs preview.');
-        } else {
-          await press(tab, 'z', 'KeyZ', 90, undefined, 2);
-          await waitFor(async () => same(await tab.evaluate(readCaretMetadata), prefix), 'Docs adapter native Undo');
-          await capture('undone', prefix);
-          assert.ok(!same(accepted, prefix));
-          console.log(version + ' passed the installed Docs preview flyout, Tab acceptance and native Undo.');
+            return state.selectedTab6 && state.inputFrameFocused && !same(state, prefix) && state;
+          }, 'Docs adapter suffix insertion');
+          await capture('accepted', accepted);
+          if (docsContinuous) {
+            await typeText(tab, ' tempq');
+            await press(tab, 'Backspace', 'Backspace', 8);
+            await waitFor(() => tab.evaluate(overlay), 'Docs completion after an in-word Backspace');
+            const secondPrefix = await tab.evaluate(readCaretMetadata);
+            assert.ok(secondPrefix.selectedTab6 && secondPrefix.inputFrameFocused && !same(accepted, secondPrefix));
+            await press(tab, 'Tab', 'Tab', 9);
+            const secondAccepted = await waitFor(async () => {
+              const state = await tab.evaluate(readCaretMetadata);
+              return state.selectedTab6 && state.inputFrameFocused && !same(state, secondPrefix) && state;
+            }, 'Docs second suffix insertion');
+            await capture('continuous', secondAccepted);
+            await press(tab, 'z', 'KeyZ', 90, undefined, 2);
+            await waitFor(async () => same(await tab.evaluate(readCaretMetadata), secondPrefix), 'Docs Undo for second suffix');
+            await capture('continuous-undo', secondPrefix);
+            console.log(version + ' passed consecutive completions, Backspace and Undo in the Docs preview.');
+          } else {
+            await press(tab, 'z', 'KeyZ', 90, undefined, 2);
+            await waitFor(async () => same(await tab.evaluate(readCaretMetadata), prefix), 'Docs adapter native Undo');
+            await capture('undone', prefix);
+            assert.ok(!same(accepted, prefix));
+            console.log(version + ' passed the installed Docs preview flyout, Tab acceptance and native Undo.');
+          }
         }
       } finally {
-        for (let count = 0; count < (docsContinuous ? 12 : 7); count++) {
+        if (docsAuto) await press(tab, 'End', 'End', 35, undefined, 2);
+        for (let count = 0; count < (docsContinuous || docsAuto ? 12 : 7); count++) {
           const state = await tab.evaluate(readCaretMetadata);
           if (!state.selectedTab6 || !state.inputFrameFocused || same(state, initial)) break;
           await press(tab, 'z', 'KeyZ', 90, undefined, 2);

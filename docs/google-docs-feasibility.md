@@ -2,7 +2,7 @@
 
 Assessment date: 2026-11-24. Development build: 0.0.8. This is an engineering assessment, not a support claim.
 
-Current checkpoint: v0.10.12 builds on the separately authorized Google Docs preview for end-of-document completion. See the installed-browser evidence below for the current scope.
+Current checkpoint: v0.10.13 adds automatic completion through the active caret exposed by Google Docs Braille support. See the installed-browser evidence below for the current scope.
 
 ## Finding and product impact
 
@@ -57,6 +57,14 @@ Enable **Google Docs preview** in Websites, approve the exact Docs site, then fo
 Installed Chrome for Testing and Opera GX rendered bold `therm`, changed it to bold `thermodynamics` on Tab and restored bold `therm` on Ctrl+Z on the shared scratch document's Tab 6. The isolated tests undo the dummy prefix before exit. The preview uses a deliberately bounded end-of-document workflow. Existing text at arbitrary caret positions, collaborative caret state, reliable placement across layouts, broad formatting and the full production browser matrix remain separate gates.
 
 The follow-up v0.10.12 preview continues after accepting a completion. Typing a space opens the next word, and Backspace can edit that word while it is still tracked. Before using a typed key to update its prefix, the preview checks that the previous edit moved the visible Docs caret. Chrome and Opera GX both rendered `thermodynamics temperature` and restored `thermodynamics temp` after one Undo in the scratch test. The consecutive-word browser probe uses `--docs-continuous`.
+
+### 2026-11-29 automatic caret preview
+
+Google Docs screen reader support alone did not expose a native text selection anchor. With Braille support also enabled, the focused Docs input exposes a text anchor with an actual offset and characters on both sides. Users can turn both settings on under **Tools → Accessibility settings** without a keyboard shortcut. LazyWords leaves those Google Docs settings under the user's control. [Google's Braille support instructions](https://support.google.com/docs/answer/6057417?hl=en)
+
+The preview reads a bounded local prefix and checks the word boundary again at acceptance. It rejects word continuations in the active text node or an adjacent node. The installed fixture uses `--docs-auto` and prepares the scratch line before the adapter is enabled, then tests normal typing with no activation hotkey. Tab inserts only the suffix, and Undo restores the prefix with the word to its right intact. If only the normal canvas input is available, the prior end-of-document fallback remains. Wrapped and split-format prefixes, unfamiliar caret styles, and the wider production matrix remain separate gates.
+
+In the signed-out disposable Chrome profile, reloading Docs turned off the accessibility settings and removed the active Braille text anchor. `--docs-auto-reload` reports this before attempting any scratch edits. Persistence in a signed-in Google account was not tested. If Docs turns the settings off, re-enable them from its menu before typing.
 
 ## Implemented development boundary
 

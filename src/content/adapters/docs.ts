@@ -2,8 +2,9 @@ import { completionsAt, cycleCompletion, cycleDirection, isAcceptKey, isDismissK
 import { showSuggestionOverlay } from '../overlay/render';
 import type { PredictionSettings } from '../../shared/prediction-settings';
 import { isGoogleDocsEditorUrl } from '../../shared/compatibility';
+import { docsTextCaret, readDocsBoundary, type DocsBoundary } from './docs-boundary';
 
-/** Observe only trusted keys after an explicit end-of-document boundary. */
+/** Use the accessible caret when present and keep the end-of-document fallback. */
 export function attachDocsPreview(settings: PredictionSettings, signal: AbortSignal, authorize: () => Promise<boolean>) {
   let frame: HTMLIFrameElement | null = null;
   let frameDocument: Document | null = null;
@@ -16,7 +17,7 @@ export function attachDocsPreview(settings: PredictionSettings, signal: AbortSig
   let pendingEdit: { left: number; top: number } | undefined;
   let prefix: string | null = null;
   let choices: Completion[] = [];
-  let selection: { completion: Completion; left: number; top: number } | undefined;
+  let selection: { completion: Completion; left: number; top: number; cursor: Element; boundary?: DocsBoundary } | undefined;
 
   function clear() {
     generation++;
@@ -30,24 +31,48 @@ export function attachDocsPreview(settings: PredictionSettings, signal: AbortSig
     if (document.visibilityState !== 'visible' || document.activeElement !== frame || !isGoogleDocsEditorUrl(location.href)
       || armedLocation && location.href !== armedLocation) return null;
     const target = frame?.contentDocument?.activeElement as HTMLElement | null | undefined;
-    if (!(target?.isContentEditable && frame?.contentDocument?.getSelection()?.isCollapsed)) return null;
-    const cursors = [...document.querySelectorAll('.kix-cursor-caret')]
+    const textSelection = frame?.contentDocument?.getSelection();
+    if (!(target?.isContentEditable && textSelection?.isCollapsed)) return null;
+    let cursors = [...document.querySelectorAll('.kix-cursor-caret')]
       .filter(node => node.getBoundingClientRect().height > 0);
+    if (cursors.length > 1 && docsTextCaret(target, textSelection)) {
+      // Docs draws the local light-theme caret in black and collaborator carets in color.
+      // Use this marker only when the active text boundary can also be checked at acceptance.
+      cursors = cursors.filter(node => getComputedStyle(node).borderColor === 'rgb(0, 0, 0)');
+    }
     if (cursors.length !== 1) return null;
-    const box = cursors[0]!.getBoundingClientRect();
-    return box.left >= 0 && box.right < innerWidth && box.top >= 0 && box.bottom < innerHeight ? { target, box } : null;
+    const cursor = cursors[0]!;
+    const box = cursor.getBoundingClientRect();
+    return box.left >= 0 && box.right < innerWidth && box.top >= 0 && box.bottom < innerHeight ? { target, box, textSelection, cursor } : null;
   }
-  function render(completion: Completion) {
+  function render(completion: Completion, boundary?: DocsBoundary) {
     clear();
     const state = caret();
-    if (!state || !frame || !prefix) return;
+    if (!state || !frame) return;
     const { left, top, height } = state.box;
     // The canvas does not expose the active font. Use the existing flyout alone.
     if (top + height + 36 > innerHeight) return;
-    host = showSuggestionOverlay({ editor: frame, value: prefix, caret: prefix.length, rich: null, choices }, completion,
+    host = showSuggestionOverlay({ editor: frame, value: completion.prefix, caret: completion.prefix.length, rich: null, choices }, completion,
       { left, top, lineLeft: left, wordLeft: left, lineHeight: height, font: '14px sans-serif', color: '', flyoutOnly: true },
       settings.opacity, settings.acceptKey);
-    selection = { completion, left, top };
+    selection = { completion, left, top, cursor: state.cursor, ...(boundary ? { boundary } : {}) };
+  }
+  function scheduleAccessible(prior: NonNullable<ReturnType<typeof caret>>) {
+    reset();
+    const version = generation;
+    const locationAtInput = location.href;
+    timer = setTimeout(() => {
+      void authorize().then(allowed => {
+        if (!allowed || version !== generation || signal.aborted || locationAtInput !== location.href) return;
+        const state = caret();
+        if (!state || state.cursor !== prior.cursor || state.box.left === prior.box.left && state.box.top === prior.box.top) return;
+        const boundary = readDocsBoundary(state.target, state.textSelection);
+        if (!boundary) return;
+        choices = completionsAt(boundary.before + boundary.after, boundary.before.length, boundary.before.length,
+          { minimumPrefixLength: settings.minimumPrefixLength, contextAware: false });
+        if (choices[0]) { armedLocation = locationAtInput; render(choices[0], boundary); }
+      }).catch(reset);
+    }, settings.delayMs);
   }
   function keydown(event: KeyboardEvent) {
     if (!event.isTrusted) return;
@@ -59,13 +84,18 @@ export function attachDocsPreview(settings: PredictionSettings, signal: AbortSig
     const direction = cycleDirection(event);
     if (current && direction) {
       const next = cycleCompletion(choices, current.completion, direction);
-      if (next) { render(next); event.preventDefault(); event.stopImmediatePropagation(); }
+      if (next) { render(next, current.boundary); event.preventDefault(); event.stopImmediatePropagation(); }
       return;
     }
     if (current && isAcceptKey(event, settings.acceptKey)) {
       const state = caret();
       const source = frame?.contentWindow;
-      if (!source || !state || state.box.left !== current.left || state.box.top !== current.top) { reset(); return; }
+      if (!source || !state || state.cursor !== current.cursor || state.box.left !== current.left || state.box.top !== current.top) { reset(); return; }
+      if (current.boundary) {
+        const fresh = readDocsBoundary(state.target, state.textSelection);
+        if (!fresh || fresh.anchor !== current.boundary.anchor || fresh.offset !== current.boundary.offset
+          || fresh.before !== current.boundary.before || fresh.after !== current.boundary.after) { reset(); return; }
+      }
       const realm = source as Window & typeof globalThis;
       const data = new realm.DataTransfer();
       data.setData('text/plain', current.completion.suffix);
@@ -77,6 +107,11 @@ export function attachDocsPreview(settings: PredictionSettings, signal: AbortSig
     if (event.key === 'Control' || event.key === 'Shift' || event.key === 'Alt') return;
     clear();
     const priorCaret = caret();
+    if (priorCaret && !event.ctrlKey && !event.altKey && !event.metaKey
+      && (event.key === 'Backspace' || /^\p{L}$/u.test(event.key)) && docsTextCaret(priorCaret.target, priorCaret.textSelection)) {
+      scheduleAccessible(priorCaret);
+      return;
+    }
     if (event.key === 'End' && event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey && priorCaret) {
       reset(); atEnd = true; armedLocation = location.href; return;
     }

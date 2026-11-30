@@ -207,3 +207,7 @@ In the isolated Chrome for Testing 158.0.8127.88 and Opera GX 139.0.6053.63 fixt
 ### Google Docs preview, 2026-11-29, v0.10.11 and v0.10.12
 
 220 automated checks passed. Installed Chrome for Testing 158.0.8127.88 and Opera GX 139.0.6053.63 both passed the live scratch Tab 6 preview after explicit opt-in in an isolated profile. Visual checks confirmed bold `therm`, bold `thermodynamics` after Tab, and restoration of bold `therm` after Ctrl+Z. Both browsers passed a page reload and two consecutive suggestions with an intervening Backspace. The rendered result `thermodynamics temperature` returned to `thermodynamics temp` on one Undo, and the fixture cleaned up its dummy edits and disabled the preview. Test-only host pregrant does not verify the visible permission prompt. Arbitrary caret positions and complete Docs release coverage remain open.
+
+### Automatic Google Docs suggestions, 2026-11-29, v0.10.13
+
+224 automated checks passed. The installed preview in Chrome for Testing and Opera GX suggested a word during normal typing after Docs Braille support was enabled. Tab completed the test prefix at the end of the draft and before an existing space and word. Undo restored the exact prefix with right-hand text intact. A mid-word edit showed no suggestion. A Chrome visual check confirmed bold formatting survived automatic completion and Undo. Signed-out Chrome lost the Docs accessibility settings on reload, so settings persistence in a signed-in browser remains unverified.
