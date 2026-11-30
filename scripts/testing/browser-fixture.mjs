@@ -467,7 +467,8 @@ const liveWordCounter = process.argv[3] === '--wordcounter';
 const accessRequest = process.argv[3] === '--access-request';
 const docsScreenReader = process.argv[3] === '--docs-screen-reader';
 const docsInsertion = process.argv[3] === '--docs-insertion';
-const docsAdapter = process.argv[3] === '--docs-adapter';
+const docsContinuous = process.argv[3] === '--docs-continuous';
+const docsAdapter = process.argv[3] === '--docs-adapter' || docsContinuous;
 const docsProbe = process.argv[3] === '--docs-probe' || docsScreenReader || docsInsertion || docsAdapter;
 if (process.argv[3] && !liveWordCounter && !docsProbe && !accessRequest) throw new Error('Unknown browser fixture mode.');
 if (process.platform !== 'win32' || !executable) {
@@ -614,6 +615,20 @@ try {
           context: contextId && await tab.evaluate('({ topFrame: window === top, runtime: Boolean(chrome.runtime?.id), controller: typeof globalThis.__lazywordsStart })', contextId).catch(() => null) });
         throw error;
       }
+      if (docsContinuous) {
+        const previousContext = tab.isolatedContext(topFrameId);
+        await tab.send('Page.reload');
+        await waitFor(async () => {
+          const contextId = tab.isolatedContext(topFrameId);
+          if (!contextId || contextId === previousContext) return false;
+          return tab.evaluate('typeof globalThis.__lazywordsStart === "function"', contextId).catch(() => false);
+        }, 'Docs preview on reload', 15000);
+        await waitFor(async () => (await tab.evaluate(readCaretMetadata)).selectedTab6, 'scratch Tab 6 after reload', 15000);
+        assert.equal(await tab.evaluate(`Boolean(document.elementFromPoint(${point.x}, ${point.y})?.closest('.kix-appview-editor'))`), true);
+        await tab.send('Input.dispatchMouseEvent', { ...point, type: 'mousePressed', button: 'left', clickCount: 1 });
+        await tab.send('Input.dispatchMouseEvent', { ...point, type: 'mouseReleased', button: 'left', clickCount: 1 });
+        await waitFor(async () => (await tab.evaluate(readCaretMetadata)).inputFrameFocused, 'Docs input focus after reload');
+      }
       await delay(350);
       if (process.env.LAZYWORDS_DOCS_BOLD === '1') await press(tab, 'b', 'KeyB', 66, undefined, 2);
       await press(tab, 'End', 'End', 35, undefined, 2);
@@ -639,13 +654,31 @@ try {
           return state.selectedTab6 && state.inputFrameFocused && !same(state, prefix) && state;
         }, 'Docs adapter suffix insertion');
         await capture('accepted', accepted);
-        await press(tab, 'z', 'KeyZ', 90, undefined, 2);
-        await waitFor(async () => same(await tab.evaluate(readCaretMetadata), prefix), 'Docs adapter native Undo');
-        await capture('undone', prefix);
-        assert.ok(!same(accepted, prefix));
-        console.log(version + ' passed the installed Docs preview flyout, Tab acceptance and native Undo.');
+        if (docsContinuous) {
+          await typeText(tab, ' tempq');
+          await press(tab, 'Backspace', 'Backspace', 8);
+          await waitFor(() => tab.evaluate(overlay), 'Docs completion after an in-word Backspace');
+          const secondPrefix = await tab.evaluate(readCaretMetadata);
+          assert.ok(secondPrefix.selectedTab6 && secondPrefix.inputFrameFocused && !same(accepted, secondPrefix));
+          await press(tab, 'Tab', 'Tab', 9);
+          const secondAccepted = await waitFor(async () => {
+            const state = await tab.evaluate(readCaretMetadata);
+            return state.selectedTab6 && state.inputFrameFocused && !same(state, secondPrefix) && state;
+          }, 'Docs second suffix insertion');
+          await capture('continuous', secondAccepted);
+          await press(tab, 'z', 'KeyZ', 90, undefined, 2);
+          await waitFor(async () => same(await tab.evaluate(readCaretMetadata), secondPrefix), 'Docs Undo for second suffix');
+          await capture('continuous-undo', secondPrefix);
+          console.log(version + ' passed consecutive completions, Backspace and Undo in the Docs preview.');
+        } else {
+          await press(tab, 'z', 'KeyZ', 90, undefined, 2);
+          await waitFor(async () => same(await tab.evaluate(readCaretMetadata), prefix), 'Docs adapter native Undo');
+          await capture('undone', prefix);
+          assert.ok(!same(accepted, prefix));
+          console.log(version + ' passed the installed Docs preview flyout, Tab acceptance and native Undo.');
+        }
       } finally {
-        for (let count = 0; count < 7; count++) {
+        for (let count = 0; count < (docsContinuous ? 12 : 7); count++) {
           const state = await tab.evaluate(readCaretMetadata);
           if (!state.selectedTab6 || !state.inputFrameFocused || same(state, initial)) break;
           await press(tab, 'z', 'KeyZ', 90, undefined, 2);

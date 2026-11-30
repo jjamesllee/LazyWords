@@ -2,7 +2,7 @@
 
 Assessment date: 2026-11-24. Development build: 0.0.8. This is an engineering assessment, not a support claim.
 
-Latest checkpoint: v0.10.11 adds a separately authorized Google Docs preview for end-of-document completion. See the installed-browser evidence below for the current scope.
+Current checkpoint: v0.10.12 builds on the separately authorized Google Docs preview for end-of-document completion. See the installed-browser evidence below for the current scope.
 
 ## Finding and product impact
 
@@ -55,6 +55,8 @@ This identifies a candidate insertion path for a dedicated adapter. The observed
 Enable **Google Docs preview** in Websites, approve the exact Docs site, then focus an editable document. Press Ctrl+End, type a space and begin a word. The preview shows the existing suggestion list and accepts only the selected suffix. It clears the typed prefix when the session is interrupted, and does not read document text or use the system clipboard. The experimental adapter uses the focused Docs input frame, its rendered caret and a plain-text paste event. Standard fields on other allowed websites keep their own adapters.
 
 Installed Chrome for Testing and Opera GX rendered bold `therm`, changed it to bold `thermodynamics` on Tab and restored bold `therm` on Ctrl+Z on the shared scratch document's Tab 6. The isolated tests undo the dummy prefix before exit. The preview uses a deliberately bounded end-of-document workflow. Existing text at arbitrary caret positions, collaborative caret state, reliable placement across layouts, broad formatting and the full production browser matrix remain separate gates.
+
+The follow-up v0.10.12 preview continues after accepting a completion. Typing a space opens the next word, and Backspace can edit that word while it is still tracked. Before using a typed key to update its prefix, the preview checks that the previous edit moved the visible Docs caret. Chrome and Opera GX both rendered `thermodynamics temperature` and restored `thermodynamics temp` after one Undo in the scratch test. The consecutive-word browser probe uses `--docs-continuous`.
 
 ## Implemented development boundary
 

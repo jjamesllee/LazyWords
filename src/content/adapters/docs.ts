@@ -13,6 +13,7 @@ export function attachDocsPreview(settings: PredictionSettings, signal: AbortSig
   let host: HTMLElement | undefined;
   let atEnd = false;
   let armedLocation = '';
+  let pendingEdit: { left: number; top: number } | undefined;
   let prefix: string | null = null;
   let choices: Completion[] = [];
   let selection: { completion: Completion; left: number; top: number } | undefined;
@@ -24,7 +25,7 @@ export function attachDocsPreview(settings: PredictionSettings, signal: AbortSig
     host = undefined;
     selection = undefined;
   }
-  function reset() { clear(); choices = []; prefix = null; atEnd = false; armedLocation = ''; }
+  function reset() { clear(); choices = []; prefix = null; atEnd = false; armedLocation = ''; pendingEdit = undefined; }
   function caret() {
     if (document.visibilityState !== 'visible' || document.activeElement !== frame || !isGoogleDocsEditorUrl(location.href)
       || armedLocation && location.href !== armedLocation) return null;
@@ -68,23 +69,26 @@ export function attachDocsPreview(settings: PredictionSettings, signal: AbortSig
       const realm = source as Window & typeof globalThis;
       const data = new realm.DataTransfer();
       data.setData('text/plain', current.completion.suffix);
-      reset();
+      clear(); choices = []; prefix = null; pendingEdit = current;
       event.preventDefault(); event.stopImmediatePropagation();
       state.target.dispatchEvent(new realm.ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
       return;
     }
     if (event.key === 'Control' || event.key === 'Shift' || event.key === 'Alt') return;
     clear();
-    if (event.key === 'End' && event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey && caret()) {
+    const priorCaret = caret();
+    if (event.key === 'End' && event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey && priorCaret) {
       reset(); atEnd = true; armedLocation = location.href; return;
     }
-    if (!atEnd || event.ctrlKey || event.altKey || event.metaKey || !caret()) { reset(); return; }
+    if (!atEnd || event.ctrlKey || event.altKey || event.metaKey || !priorCaret
+      || pendingEdit && pendingEdit.left === priorCaret.box.left && pendingEdit.top === priorCaret.box.top) { reset(); return; }
+    pendingEdit = { left: priorCaret.box.left, top: priorCaret.box.top };
     if (event.key === ' ' || event.key === 'Enter') { prefix = ''; return; }
-    if (prefix === null || prefix.length >= 64 || !/^[A-Za-z]$/.test(event.key)) { reset(); return; }
-    prefix += event.key;
+    if (event.key === 'Backspace' && prefix) prefix = prefix.slice(0, -1);
+    else if (prefix !== null && prefix.length < 64 && /^[A-Za-z]$/.test(event.key)) prefix += event.key;
+    else { reset(); return; }
     const candidate = prefix;
     const version = generation;
-    const priorCaret = caret();
     timer = setTimeout(() => {
       void authorize().then(allowed => {
         const currentCaret = caret();

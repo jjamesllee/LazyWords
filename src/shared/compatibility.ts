@@ -10,7 +10,7 @@ export type SiteCompatibility = Readonly<{
 export const GOOGLE_DOCS_LIMITATION = 'Google Docs autocomplete is unavailable until you enable its preview. LazyWords does not process your document text while it is off.';
 export const DOCS_ORIGIN = 'https://docs.google.com';
 export const DOCS_PREVIEW_KEY = 'docs-preview:v1:enabled';
-export const DOCS_PREVIEW_DETAIL = 'To start suggestions at the end of the document, press Ctrl+End, then type a space and begin a word. Tab accepts. The preview stops when you move the caret.';
+export const DOCS_PREVIEW_DETAIL = 'Press Ctrl+End, then type a space and begin a word. Use Tab to accept and type a space to continue with the next word. Moving the caret stops the preview.';
 
 export function isGoogleDocsEditorUrl(input: string): boolean {
   try {
