@@ -319,8 +319,9 @@ async function verifyEditorsAndLearning(browser, worker) {
   assert.deepEqual(await learning(), saved);
 
   const textArea = 'document.querySelector("textarea")';
-  const text = 'sample\n'.repeat(12) + 'ther';
-  for (const lineHeight of ['24px', 'normal']) {
+  const shortDraft = 'sample\n'.repeat(12) + 'ther';
+  const longDraft = 'A sample paragraph that should wrap in this narrow textarea.\n'.repeat(240) + 'ther';
+  for (const [lineHeight, text] of [['24px', shortDraft], ['normal', shortDraft], ['normal', longDraft]]) {
     const setup = `(() => {
       const field = ${textArea};
       field.style.lineHeight = ${JSON.stringify(lineHeight)};
@@ -333,7 +334,7 @@ async function verifyEditorsAndLearning(browser, worker) {
     })()`;
     assert.equal(await writing.evaluate(setup), true);
     await press(writing, 'm', 'KeyM', 77, 'm');
-    await waitFor(() => writing.evaluate(overlay), 'completion in a scrolled textarea with line-height ' + lineHeight);
+    await waitFor(() => writing.evaluate(overlay), `completion in a scrolled textarea with line-height ${lineHeight} and ${text.length} characters`);
     await press(writing, 'Tab', 'Tab', 9);
     assert.equal(await writing.evaluate(textArea + '.value'), text + 'modynamics');
     await press(writing, 'z', 'KeyZ', 90, undefined, 2);

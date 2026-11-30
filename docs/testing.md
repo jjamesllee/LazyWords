@@ -235,3 +235,7 @@ Chrome for Testing 158.0.8127.88 and Opera GX 139.0.6053.63 passed the isolated 
 ### Suggestions beside existing rich text, 2026-11-30, v0.10.19
 
 239 automated checks passed. A controller check confirmed the flyout remains visible without inline ghost text before separately formatted continuation text. Chrome and Opera GX inserted the suffix into an italic list item before a bold sentence and restored exact markup with Undo. Both full fixtures passed. Standard-input fixture p95 was 72.0 ms in Chrome and 153.6 ms in Opera GX. Foreground performance remains open.
+
+### Longer native textarea drafts, 2026-11-30, v0.10.20
+
+240 automated checks passed. Chrome and Opera GX both completed the last word of a scrolled draft of about 14,000 characters and restored all original text with Undo. The adapter check covers the 16,384-character ceiling and the field's own maxlength. Both full browser fixtures passed. The separate standard-input benchmark measured 73.7 ms p95 in Chrome and 105.7 ms in Opera GX.

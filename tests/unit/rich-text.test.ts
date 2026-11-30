@@ -81,6 +81,21 @@ describe('generic rich text capability and snapshots', () => {
     const root = rich('x'.repeat(4097)); caret(root.firstChild!, 4097); expect(readRichEditor(root)).toBeNull();
     root.innerHTML = '<span>x</span>'.repeat(128); expect(safeRichEditor(root)).toBe(false);
   });
+  it('supports bounded longer textarea drafts and respects the full maxlength', () => {
+    const field = document.createElement('textarea');
+    document.body.append(field);
+    field.focus();
+    field.value = 'a'.repeat(16_378) + '\ntherm';
+    field.setSelectionRange(field.value.length, field.value.length);
+    field.maxLength = field.value.length + 'odynamics'.length;
+    expect(readActiveEditor()?.choices[0]?.suffix).toBe('odynamics');
+    field.maxLength = field.value.length;
+    expect(readActiveEditor()).toBeNull();
+    field.removeAttribute('maxlength');
+    field.value = 'a\n' + field.value;
+    field.setSelectionRange(field.value.length, field.value.length);
+    expect(readActiveEditor()).toBeNull();
+  });
   it('uses native Range geometry with a non-mutating fallback and fails closed without it', () => {
     const root = rich('therm'); caret(root.firstChild!, 5); const snapshot = readRichEditor(root)!;
     expect(richCaretRect(snapshot)).toBeNull();

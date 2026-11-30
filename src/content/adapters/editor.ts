@@ -6,14 +6,18 @@ import { activeEditorElement } from '../focus';
 
 export type EditorTextSnapshot = Readonly<{ editor: HTMLElement; value: string; caret: number; rich: RichSnapshot | null }>;
 export type EditorSnapshot = EditorTextSnapshot & Readonly<{ choices: Completion[] }>;
+const MAX_INPUT_LENGTH = 4_096;
+const MAX_TEXTAREA_LENGTH = 16_384;
+
 export function readPlainValue(editor: HTMLInputElement | HTMLTextAreaElement): string | null {
   if (!visibleEditor(editor) || (editor.labels?.length ?? 0) > 8) return null;
   if (!safeFieldMetadata({ tag: editor.tagName, type: editor.type, autocomplete: editor.autocomplete,
     hints: [referencedLabels(editor), editor.id, editor.name, editor.getAttribute('aria-label'), editor.getAttribute('placeholder'), ...Array.from(editor.labels ?? []).map(boundedLabelText)].join(' '),
     disabled: editor.disabled, readOnly: editor.readOnly, connected: editor.isConnected })) return null;
   const value = editor.value;
-  const supportedScroll = !editor.scrollLeft && (editor instanceof HTMLTextAreaElement ? editor.scrollTop >= 0 : !editor.scrollTop);
-  return value.length <= 4096 && supportedScroll && !/\r/.test(value) ? value : null;
+  const textarea = editor instanceof HTMLTextAreaElement;
+  const supportedScroll = !editor.scrollLeft && (textarea ? editor.scrollTop >= 0 : !editor.scrollTop);
+  return value.length <= (textarea ? MAX_TEXTAREA_LENGTH : MAX_INPUT_LENGTH) && supportedScroll && !/\r/.test(value) ? value : null;
 }
 
 export function readEditorText(plainOnly = false): EditorTextSnapshot | null {
