@@ -2,6 +2,8 @@
 
 Assessment date: 2026-11-24. Development build: 0.0.8. This is an engineering assessment, not a support claim.
 
+Latest checkpoint: v0.10.11 adds a separately authorized Google Docs preview for end-of-document completion. See the installed-browser evidence below for the current scope.
+
 ## Finding and product impact
 
 No permitted, local browser-extension interface has yet been validated that supplies all of the active word prefix, bounded context, pixel caret geometry, safe suffix insertion, preserved formatting and native undo in Google Docs. This does **not** prove such an integration is impossible. It means the current generic adapter must remain disabled on the entire docs.google.com origin, including internal text controls.
@@ -48,14 +50,19 @@ With explicit permission to edit the scratch document, `--docs-insertion` tested
 
 This identifies a candidate insertion path for a dedicated adapter. The observed caret changes and Undo do not validate formatting, suffix-only document diffs, arbitrary caret context, or a durable app-level event contract. The next adapter experiment should track a bounded prefix from trusted keys at a verified text boundary and validate real edits and formatting before enabling a host grant. No adapter or Docs permissions ship in this checkpoint.
 
+### 2026-11-29 installed preview
+
+Enable **Google Docs preview** in Websites, approve the exact Docs site, then focus an editable document. Press Ctrl+End, type a space and begin a word. The preview shows the existing suggestion list and accepts only the selected suffix. It clears the typed prefix when the session is interrupted, and does not read document text or use the system clipboard. The experimental adapter uses the focused Docs input frame, its rendered caret and a plain-text paste event. Standard fields on other allowed websites keep their own adapters.
+
+Installed Chrome for Testing and Opera GX rendered bold `therm`, changed it to bold `thermodynamics` on Tab and restored bold `therm` on Ctrl+Z on the shared scratch document's Tab 6. The isolated tests undo the dummy prefix before exit. The preview uses a deliberately bounded end-of-document workflow. Existing text at arbitrary caret positions, collaborative caret state, reliable placement across layouts, broad formatting and the full production browser matrix remain separate gates.
+
 ## Implemented development boundary
 
 - One shared origin-only compatibility policy feeds popup/options, authorization and background registration. Consent and capability are displayed separately, so an old grant is never presented as working editor support.
-- Google Docs authorization is refused before any browser permission request or preference write. The UI shows an unavailable action and a plain-language reason.
-- Existing user grants/preferences are preserved until the user chooses Disable or Remove. Resume is unavailable for a blocked editor.
-- Background registration, open-tab injection and sender authorization continue to reject Docs, even with saved consent and browser permission. The DNS trailing-dot spelling is blocked too.
-- The content controller independently declines to activate on Docs before it asks for authorization or attaches editor listeners. A stale granting bridge cannot activate the generic adapter.
-- Local fixtures retain simulated permission approval; they are not Google Docs support evidence. No GoogleDocsAdapter is created until a feasible interface is established.
+- The dedicated preview button requests exact HTTPS Google Docs access. Generic, automatic, and batch site authorization continue to exclude Docs.
+- Existing legacy grants do not activate the preview. The separately saved opt-in and browser permission are both required at runtime.
+- The content controller checks the known editing URL, the saved preview flag, and the background authorization before attaching its dedicated listener. It never runs the generic adapter on Docs. Learning and autocorrect are unavailable for the preview.
+- Live preview smoke tests pregrant only the exact Docs origin in an isolated profile. Normal foreground permission confirmation and the remaining production gates still need validation.
 
 ## Remaining release gate
 

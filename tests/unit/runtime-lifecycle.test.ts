@@ -43,7 +43,7 @@ it('refuses authorization requests from frames and unknown senders', async () =>
   }
 });
 
-it('never registers, injects or grants Docs authorization even with saved consent and browser permission', async () => {
+it('never registers, injects or grants Docs authorization with legacy consent and browser permission alone', async () => {
   const { api } = fixture();
   api.storage.local.get.mockResolvedValue({ 'site:v1:https://docs.google.com': { enabled: true } });
   api.tabs.query.mockResolvedValue([{ id: 7, url: 'https://docs.google.com/document/d/dummy/edit' }]);
@@ -54,6 +54,22 @@ it('never registers, injects or grants Docs authorization even with saved consen
   const handler = api.runtime.onMessage.callbacks[0]!;
   handler({ type: 'lazywords:authorize' }, { id: 'extension-id', frameId: 0, url: 'https://docs.google.com/document/d/dummy/edit', tab: { id: 7, url: 'https://docs.google.com/document/d/dummy/edit' } }, respond);
   await vi.waitFor(() => expect(respond).toHaveBeenCalledWith(false));
+});
+
+it('authorizes only autocomplete on the explicitly enabled live Docs editing path', async () => {
+  const { api } = fixture();
+  const url = 'https://docs.google.com/document/d/dummy/edit?tab=t.1';
+  api.storage.local.get.mockResolvedValue({ 'site:v1:https://docs.google.com': { enabled: true }, 'docs-preview:v1:enabled': true });
+  api.tabs.query.mockResolvedValue([{ id: 7, url }]);
+  vi.stubGlobal('chrome', api);
+  await import('../../src/background/main');
+  await vi.waitFor(() => expect(api.scripting.executeScript).toHaveBeenCalledWith({ target: { tabId: 7 }, files: ['content.js'] }));
+  const handler = api.runtime.onMessage.callbacks[0]!;
+  const send = (message: object, tabUrl = url) => new Promise(resolve => handler(message, { id: 'extension-id', frameId: 0, url, tab: { id: 7, url: tabUrl } }, resolve));
+  await expect(send({ type: 'lazywords:authorize' })).resolves.toBe(true);
+  await expect(send({ type: 'lazywords:authorize', feature: 'autocorrect' })).resolves.toBe(false);
+  await expect(send({ type: 'lazywords:learn', word: 'thermal', event: 'typed' })).resolves.toBe(false);
+  await expect(send({ type: 'lazywords:authorize' }, url.replace('/edit?', '/preview?'))).resolves.toBe(false);
 });
 
 it('does not stop existing controllers when an unrelated tab completes loading', async () => {

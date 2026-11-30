@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GOOGLE_DOCS_LIMITATION, isGoogleDocsOrigin, siteCompatibility } from '../../src/shared/compatibility';
+import { DOCS_PREVIEW_KEY, GOOGLE_DOCS_LIMITATION, isGoogleDocsEditorUrl, isGoogleDocsOrigin, siteCompatibility } from '../../src/shared/compatibility';
 import { authorizeSite, disableSite } from '../../src/storage/browser';
 import { configuredOrigins, supportsOrigin } from '../../src/background/policy';
 
@@ -26,9 +26,21 @@ describe('Google Docs feasibility boundary', () => {
   });
   it('still permits users to disable a previously stored/granted Docs origin', async () => {
     const set = vi.fn(async () => {}), remove = vi.fn(async () => true), contains = vi.fn(async () => false);
-    const api = { permissions: { remove, contains }, storage: { local: { set } } } as unknown as Parameters<typeof disableSite>[1];
+    const deleteSetting = vi.fn(async () => {});
+    const api = { permissions: { remove, contains }, storage: { local: { set, remove: deleteSetting } } } as unknown as Parameters<typeof disableSite>[1];
     await disableSite('https://docs.google.com', api);
     expect(set).toHaveBeenCalledWith({ 'site:v1:https://docs.google.com': { enabled: false, paused: false } });
     expect(remove).toHaveBeenCalledWith({ origins: ['https://docs.google.com/*'] });
+    expect(deleteSetting).toHaveBeenCalledWith(DOCS_PREVIEW_KEY);
+  });
+  it('limits the opt-in preview to exact HTTPS editing URLs and runs it only with autocomplete', () => {
+    const origin = 'https://docs.google.com';
+    const raw = { [DOCS_PREVIEW_KEY]: true, ['site:v1:' + origin]: { enabled: true } };
+    expect(configuredOrigins(raw)).toEqual([origin]);
+    expect(configuredOrigins({ ...raw, 'setting:v1:autocomplete': false, 'setting:v1:autocorrect': true })).toEqual([]);
+    expect(isGoogleDocsEditorUrl(origin + '/document/u/0/d/dummy/edit?tab=t.1')).toBe(true);
+    for (const url of [origin + '/document/d/dummy/preview', origin + '/spreadsheets/d/dummy/edit', 'http://docs.google.com/document/d/dummy/edit', 'https://docs.google.com./document/d/dummy/edit']) {
+      expect(isGoogleDocsEditorUrl(url)).toBe(false);
+    }
   });
 });

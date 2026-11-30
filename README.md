@@ -16,6 +16,8 @@ Authorize an individual site through the popup or **Websites**. Try typing therm
 
 On browsers with native site access requests, enable **Suggest website access automatically** under **Websites**. After approving the optional tabs permission once, approve individual websites from the browser's site-access control. Manual authorization remains available.
 
+For experimental Google Docs completion, choose **Enable Google Docs preview** under **Websites** and approve site access. In an editable document, press **Ctrl+End**, type a space, and begin a word. The preview uses the suggestion flyout and Tab acceptance. It stops tracking when you navigate away from the typing position.
+
 - **Autocorrect** starts off. Enable it for common typo fixes after a space or comma. Ctrl+Z restores the original spelling.
 - **Privacy** controls optional saved learning. It starts off and skips recognized chat pages. Use **Websites** to exclude a specific site from learning while keeping suggestions.
 - **Dictionary** manages custom words and protects them from autocorrection.

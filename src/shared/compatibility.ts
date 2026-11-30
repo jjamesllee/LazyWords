@@ -7,7 +7,17 @@ export type SiteCompatibility = Readonly<{
   detail: string;
 }>;
 
-export const GOOGLE_DOCS_LIMITATION = 'Google Docs autocomplete is unavailable in this build. You can type normally; LazyWords does not process your document text.';
+export const GOOGLE_DOCS_LIMITATION = 'Google Docs autocomplete is unavailable until you enable its preview. LazyWords does not process your document text while it is off.';
+export const DOCS_ORIGIN = 'https://docs.google.com';
+export const DOCS_PREVIEW_KEY = 'docs-preview:v1:enabled';
+export const DOCS_PREVIEW_DETAIL = 'To start suggestions at the end of the document, press Ctrl+End, then type a space and begin a word. Tab accepts. The preview stops when you move the caret.';
+
+export function isGoogleDocsEditorUrl(input: string): boolean {
+  try {
+    const url = new URL(input);
+    return url.origin === DOCS_ORIGIN && /^\/document\/(?:u\/\d+\/)?d\/[A-Za-z0-9_-]+\/edit\/?$/.test(url.pathname);
+  } catch { return false; }
+}
 
 /** Origin metadata only. Include the DNS trailing-dot spelling so it cannot evade the dedicated gate. */
 export function isGoogleDocsOrigin(input: string): boolean {
@@ -18,12 +28,15 @@ export function isGoogleDocsOrigin(input: string): boolean {
 }
 
 /** Permission consent and editor capability are deliberately separate states. */
-export function siteCompatibility(origin: string): SiteCompatibility {
+export function siteCompatibility(origin: string, docsPreview = false): SiteCompatibility {
   if (siteOrigin(origin) !== origin) return {
     status: 'restricted', canAuthorize: false, label: 'Unavailable page', detail: 'Open a normal HTTP(S) website to manage LazyWords access.',
   };
+  if (origin === DOCS_ORIGIN && docsPreview) return {
+    status: 'experimental', canAuthorize: true, label: 'Google Docs preview', detail: DOCS_PREVIEW_DETAIL,
+  };
   if (isGoogleDocsOrigin(origin)) return {
-    status: 'unavailable', canAuthorize: false, label: 'Google Docs unavailable', detail: GOOGLE_DOCS_LIMITATION,
+    status: 'unavailable', canAuthorize: false, label: origin === DOCS_ORIGIN ? 'Google Docs preview off' : 'Google Docs unavailable', detail: GOOGLE_DOCS_LIMITATION,
   };
   return {
     status: 'experimental', canAuthorize: true, label: 'Experimental editors',

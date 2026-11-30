@@ -4,7 +4,7 @@ import {
   learnedBoosts, normalizedWord, parsePersonalization, PERSONALIZATION_KEY, PERSISTENT_LEARNING_KEY, type WordEvent,
 } from '../shared/personalization';
 import { parsePredictionSettings, PREDICTION_SETTING_KEYS } from '../shared/prediction-settings';
-import { isGoogleDocsOrigin } from '../shared/compatibility';
+import { DOCS_PREVIEW_KEY, isGoogleDocsEditorUrl, isGoogleDocsOrigin } from '../shared/compatibility';
 import { isChatLocation, learningExclusionPrefix } from '../shared/learning-scope';
 import { acceptedText, cycleCompletion, cycleDirection, isAcceptKey, isDismissKey, isFreshCompletion, type Completion } from '../prediction/completion';
 import { correctionAt, type Correction } from '../prediction/correction';
@@ -13,6 +13,7 @@ import { placementFor } from './overlay/placement';
 import { showSuggestionOverlay } from './overlay/render';
 import { textareaMeasurements } from './overlay/textarea-wrap';
 import { activeEditorElement, editorParent } from './focus';
+import { attachDocsPreview } from './adapters/docs';
 
 type StorageChanges = Record<string, { newValue?: unknown }>;
 type Api = { runtime: { sendMessage(m: unknown): Promise<boolean>; onMessage: { addListener(fn: (m: { type?: string }) => void): void } }; storage: { local?: { get(keys: string[]): Promise<Record<string, unknown>> }; onChanged: { addListener(fn: (changes?: StorageChanges) => void): void } } };
@@ -204,32 +205,42 @@ else {
   }
   async function start() {
     stop();
-    // Defense in depth: a stale worker/permission response must never activate the generic adapter in Docs.
-    if (isGoogleDocsOrigin(location.origin)) return;
+    const docs = isGoogleDocsOrigin(location.origin);
+    if (docs && (!isGoogleDocsEditorUrl(location.href) || !api.storage.local)) return;
     const version = generation;
     try {
+      if (docs && (await api.storage.local!.get([DOCS_PREVIEW_KEY]))[DOCS_PREVIEW_KEY] !== true) return;
+      if (version !== generation) return;
       const authorized = await api.runtime.sendMessage({ type: 'lazywords:authorize' });
       if (version !== generation || authorized !== true) return;
       if (api.storage.local) {
-        const raw = await api.storage.local.get([...PREDICTION_SETTING_KEYS, PERSISTENT_LEARNING_KEY, PERSONALIZATION_KEY, exclusionKey]);
+        const raw = await api.storage.local.get(docs ? PREDICTION_SETTING_KEYS : [...PREDICTION_SETTING_KEYS, PERSISTENT_LEARNING_KEY, PERSONALIZATION_KEY, exclusionKey]);
         if (version !== generation) return;
         settings = parsePredictionSettings(raw);
-        persistentLearning = raw[PERSISTENT_LEARNING_KEY] === true;
-        learningExcluded = raw[exclusionKey] === true;
-        updatePersonalization(raw[PERSONALIZATION_KEY]);
+        if (!docs) {
+          persistentLearning = raw[PERSISTENT_LEARNING_KEY] === true;
+          learningExcluded = raw[exclusionKey] === true;
+          updatePersonalization(raw[PERSONALIZATION_KEY]);
+        }
       }
-      if (version === generation) { enabled = true; attach(); }
+      if (version !== generation || docs && !settings.autocomplete) return;
+      enabled = true;
+      if (docs) {
+        listeners = new AbortController();
+        window.addEventListener('pagehide', stop, { once: true, signal: listeners.signal });
+        attachDocsPreview(settings, listeners.signal, () => api.runtime.sendMessage({ type: 'lazywords:authorize' }));
+      } else attach();
     } catch { stop(); }
   }
   scope.__lazywordsStart = () => { void start(); };
   api.runtime.onMessage.addListener(message => { if (message?.type === 'lazywords:stop') stop(); });
   api.storage.onChanged.addListener(changes => {
     if (!changes) { stop(); return; }
-    if (Object.keys(changes).some(key => key.startsWith('setting:v1:') || key === 'site:v1:' + location.origin || key === exclusionKey)) {
+    if (Object.keys(changes).some(key => key.startsWith('setting:v1:') || key === 'site:v1:' + location.origin || key === exclusionKey || key === DOCS_PREVIEW_KEY)) {
       void start();
       return;
     }
-    if (enabled && Object.hasOwn(changes, PERSONALIZATION_KEY)) {
+    if (enabled && !isGoogleDocsOrigin(location.origin) && Object.hasOwn(changes, PERSONALIZATION_KEY)) {
       const previous = personalization;
       updatePersonalization(changes[PERSONALIZATION_KEY]?.newValue);
       if (previous.epoch !== personalization.epoch) resetTypedWord();

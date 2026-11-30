@@ -1,4 +1,4 @@
-import { siteCompatibility } from '../shared/compatibility';
+import { DOCS_ORIGIN, DOCS_PREVIEW_KEY, siteCompatibility } from '../shared/compatibility';
 import { hostPattern } from '../shared/sites';
 
 export type RuntimeSettings = { enabled: boolean; autocomplete: boolean; autocorrect?: boolean; siteEnabled: boolean; paused: boolean };
@@ -14,6 +14,10 @@ export function settingsFor(raw: Record<string, unknown>, origin: string): Runti
 export function supportsOrigin(origin: string): boolean { return siteCompatibility(origin).canAuthorize; }
 export function configuredOrigins(raw: Record<string, unknown>): string[] {
   return Object.keys(raw).filter(key => key.startsWith('site:v1:')).map(key => key.slice(8))
-    .filter(origin => supportsOrigin(origin) && allowed(settingsFor(raw, origin), true, false));
+    .filter(origin => {
+      const settings = settingsFor(raw, origin);
+      if (origin === DOCS_ORIGIN) return raw[DOCS_PREVIEW_KEY] === true && settings.autocomplete && allowed(settings, true, false);
+      return supportsOrigin(origin) && allowed(settings, true, false);
+    });
 }
 export { hostPattern };

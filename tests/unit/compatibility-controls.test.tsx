@@ -47,15 +47,18 @@ it('asks for optional tab metadata only when automatic requests are enabled and 
   expect(toggle?.checked).toBe(false);
 });
 function docsRow() { return Array.from(document.querySelectorAll<HTMLElement>('.site')).find(row => row.querySelector('strong')?.textContent === 'https://docs.google.com')!; }
-it('shows Docs unavailable separately from consent and disables its authorization action', async () => {
-  const { api } = await setup(); const row = docsRow();
-  expect(row.textContent).toContain('Google Docs unavailable'); expect(row.textContent).toContain('does not process your document text');
-  const button = row.querySelector('button')!; expect(button.textContent).toBe('Unavailable'); expect(button.disabled).toBe(true);
+it('keeps Docs off until its separate preview action requests exact-origin consent', async () => {
+  const { api, data } = await setup(); const row = docsRow();
+  expect(row.textContent).toContain('Google Docs preview off'); expect(row.textContent).toContain('does not process your document text');
+  const button = row.querySelector('button')!; expect(button.textContent).toBe('Enable Google Docs preview');
   expect(api.permissions.request).not.toHaveBeenCalled(); expect(api.storage.local.set).not.toHaveBeenCalled();
+  await act(async () => button.click());
+  expect(api.permissions.request).toHaveBeenCalledWith({ origins: ['https://docs.google.com/*'] });
+  expect(data['docs-preview:v1:enabled']).toBe(true);
 });
 it('preserves a legacy grant until the user disables it, with no Resume action', async () => {
   const { api, data } = await setup(true); const row = docsRow();
-  expect(row.textContent).toContain('Permission: authorized'); expect(row.textContent).toContain('Google Docs unavailable');
+  expect(row.textContent).toContain('Permission: authorized'); expect(row.textContent).toContain('Google Docs preview off');
   expect(row.textContent).not.toContain('Resume'); expect(row.textContent).not.toContain('Pause');
   expect(api.storage.local.set).not.toHaveBeenCalled();
   const disable = Array.from(row.querySelectorAll('button')).find(button => button.textContent === 'Disable')!;

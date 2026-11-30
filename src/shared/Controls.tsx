@@ -1,6 +1,6 @@
-import { siteCompatibility, type SiteCompatibility } from './compatibility';
+import { DOCS_ORIGIN, DOCS_PREVIEW_DETAIL, DOCS_PREVIEW_KEY, siteCompatibility, type SiteCompatibility } from './compatibility';
 import { useEffect, useState, type ReactNode } from 'react';
-import { authorizeSite, authorizeSites, browserApi, currentSite, describeSite, disableSite, getLearningExclusions, getSiteRequestSetting, getSites, getToggles, pauseSite, removeSite, setLearningExcluded, setSiteRequestSetting, setToggle, subscribe, TOGGLE_KEYS, type ToggleKey, type Toggles } from '../storage/browser';
+import { authorizeDocsPreview, authorizeSite, authorizeSites, browserApi, currentSite, describeSite, disableSite, getDocsPreview, getLearningExclusions, getSiteRequestSetting, getSites, getToggles, pauseSite, removeSite, setLearningExcluded, setSiteRequestSetting, setToggle, subscribe, TOGGLE_KEYS, type ToggleKey, type Toggles } from '../storage/browser';
 import { isChatLocation, learningExclusionPrefix } from './learning-scope';
 import { RECOMMENDED_SITES, siteOrigin } from './sites';
 import type { PredictionDemo } from './PredictionDemo';
@@ -20,19 +20,20 @@ export function Controls({ Practice, panels }: { Practice?: typeof PredictionDem
   const [busy, setBusy] = useState(false);
   async function refresh() {
     try {
-      const [settings, preferences, active, exclusions, requests] = await Promise.all([
+      const [settings, preferences, active, exclusions, requests, docsPreview] = await Promise.all([
         getToggles(), getSites(), dashboard ? Promise.resolve(null) : currentSite(), dashboard ? getLearningExclusions() : Promise.resolve(new Set<string>()),
         dashboard ? getSiteRequestSetting() : Promise.resolve(null),
+        getDocsPreview(),
       ]);
       const origins = dashboard ? [...new Set([...RECOMMENDED_SITES, ...Object.keys(preferences)])] : active ? [active] : [];
-      const rows = await Promise.all(origins.map(async origin => ({ origin, state: await describeSite(origin, preferences[origin], settings.enabled), known: Object.hasOwn(preferences, origin), compatibility: siteCompatibility(origin) })));
+      const rows = await Promise.all(origins.map(async origin => ({ origin, state: await describeSite(origin, preferences[origin], settings.enabled), known: Object.hasOwn(preferences, origin), compatibility: siteCompatibility(origin, docsPreview) })));
       setToggles(settings); setSites(rows); setLearningExclusions(exclusions); setSiteRequests(requests);
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Unable to load extension settings.'); }
   }
   useEffect(() => {
     void refresh();
     try {
-      return subscribe(() => { void refresh(); }, changes => Object.hasOwn(changes, SITE_REQUESTS_KEY) || TOGGLE_KEYS.some(key => Object.hasOwn(changes, 'setting:v1:' + key))
+      return subscribe(() => { void refresh(); }, changes => Object.hasOwn(changes, SITE_REQUESTS_KEY) || Object.hasOwn(changes, DOCS_PREVIEW_KEY) || TOGGLE_KEYS.some(key => Object.hasOwn(changes, 'setting:v1:' + key))
         || Object.keys(changes).some(key => key.startsWith('site:v1:') || key.startsWith(learningExclusionPrefix)));
     } catch { return undefined; }
   }, [dashboard]);
@@ -42,8 +43,13 @@ export function Controls({ Practice, panels }: { Practice?: typeof PredictionDem
     catch (error) { setMessage(error instanceof Error ? error.message : 'Action failed.'); }
     finally { setBusy(false); }
   }
-  function enable(origin: string) { void act(async () => { if (!await authorizeSite(origin)) setMessage('Website permission was not granted.'); }); }
-  const pendingSites = sites.filter(row => row.state === 'disabled' && row.compatibility.canAuthorize).map(row => row.origin);
+  function enable(origin: string, docsPreview = false) {
+    void act(async () => {
+      const granted = docsPreview ? await authorizeDocsPreview() : await authorizeSite(origin);
+      if (!granted) setMessage('Website permission was not granted.');
+    });
+  }
+  const pendingSites = sites.filter(row => row.state === 'disabled' && row.compatibility.canAuthorize && row.origin !== DOCS_ORIGIN).map(row => row.origin);
   const websites = <section aria-label="Website permissions"><h2>{dashboard ? 'Websites' : 'Current website'}</h2>
       {dashboard && siteRequests === 'unavailable' && <p className="note">This browser uses manual website authorization.</p>}
       {dashboard && siteRequests && siteRequests !== 'unavailable' && <>
@@ -57,10 +63,13 @@ export function Controls({ Practice, panels }: { Practice?: typeof PredictionDem
       </>}
       {!dashboard && sites.length === 0 && <p className="note">No supported website selected. Open a normal web page to manage its permission.</p>}
       {sites.map(row => <div className="site" key={row.origin}><strong>{row.origin}</strong><span className="tag">Permission: {row.state} · {row.compatibility.label}</span>{!row.compatibility.canAuthorize && <p className="note">{row.compatibility.detail}</p>}<div className="actions">
-        {row.state === 'disabled' ? <button disabled={busy || !row.compatibility.canAuthorize} onClick={() => enable(row.origin)}>{row.compatibility.canAuthorize ? 'Authorize' : 'Unavailable'}</button> : <><button disabled={busy} onClick={() => void act(() => disableSite(row.origin))}>Disable</button>{row.compatibility.canAuthorize && <button disabled={busy || !toggles?.enabled} onClick={() => void act(() => pauseSite(row.origin, row.state !== 'paused'))}>{row.state === 'paused' ? 'Resume' : 'Pause'}</button>}</>}
+        {row.state === 'disabled' && row.origin !== DOCS_ORIGIN && <button disabled={busy || !row.compatibility.canAuthorize} onClick={() => enable(row.origin)}>{row.compatibility.canAuthorize ? 'Authorize' : 'Unavailable'}</button>}
+        {row.state !== 'disabled' && <><button disabled={busy} onClick={() => void act(() => disableSite(row.origin))}>Disable</button>{row.compatibility.canAuthorize && <button disabled={busy || !toggles?.enabled} onClick={() => void act(() => pauseSite(row.origin, row.state !== 'paused'))}>{row.state === 'paused' ? 'Resume' : 'Pause'}</button>}</>}
+        {row.origin === DOCS_ORIGIN && (row.state === 'disabled' || !row.compatibility.canAuthorize) && <button disabled={busy} onClick={() => enable(row.origin, true)}>Enable Google Docs preview</button>}
         {dashboard && row.known && <button disabled={busy} onClick={() => void act(() => removeSite(row.origin))}>Remove</button>}
       </div>
-        {dashboard && row.compatibility.canAuthorize && (isChatLocation(row.origin) ? <span className="note">Learning is excluded on this chat website.</span>
+        {row.origin === DOCS_ORIGIN && <p className="note">{DOCS_PREVIEW_DETAIL}</p>}
+        {dashboard && row.origin !== DOCS_ORIGIN && row.compatibility.canAuthorize && (isChatLocation(row.origin) ? <span className="note">Learning is excluded on this chat website.</span>
           : row.known && <label className="toggle"><span>Exclude this website from learning</span>
             <input type="checkbox" checked={learningExclusions.has(row.origin)} disabled={busy} onChange={event => {
               const excluded = event.target.checked;

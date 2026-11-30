@@ -1,0 +1,117 @@
+import { completionsAt, cycleCompletion, cycleDirection, isAcceptKey, isDismissKey, type Completion } from '../../prediction/completion';
+import { showSuggestionOverlay } from '../overlay/render';
+import type { PredictionSettings } from '../../shared/prediction-settings';
+import { isGoogleDocsEditorUrl } from '../../shared/compatibility';
+
+/** Observe only trusted keys after an explicit end-of-document boundary. */
+export function attachDocsPreview(settings: PredictionSettings, signal: AbortSignal, authorize: () => Promise<boolean>) {
+  let frame: HTMLIFrameElement | null = null;
+  let frameDocument: Document | null = null;
+  let frameEvents: AbortController | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let generation = 0;
+  let host: HTMLElement | undefined;
+  let atEnd = false;
+  let armedLocation = '';
+  let prefix: string | null = null;
+  let choices: Completion[] = [];
+  let selection: { completion: Completion; left: number; top: number } | undefined;
+
+  function clear() {
+    generation++;
+    clearTimeout(timer);
+    host?.remove();
+    host = undefined;
+    selection = undefined;
+  }
+  function reset() { clear(); choices = []; prefix = null; atEnd = false; armedLocation = ''; }
+  function caret() {
+    if (document.visibilityState !== 'visible' || document.activeElement !== frame || !isGoogleDocsEditorUrl(location.href)
+      || armedLocation && location.href !== armedLocation) return null;
+    const target = frame?.contentDocument?.activeElement as HTMLElement | null | undefined;
+    if (!(target?.isContentEditable && frame?.contentDocument?.getSelection()?.isCollapsed)) return null;
+    const cursors = [...document.querySelectorAll('.kix-cursor-caret')]
+      .filter(node => node.getBoundingClientRect().height > 0);
+    if (cursors.length !== 1) return null;
+    const box = cursors[0]!.getBoundingClientRect();
+    return box.left >= 0 && box.right < innerWidth && box.top >= 0 && box.bottom < innerHeight ? { target, box } : null;
+  }
+  function render(completion: Completion) {
+    clear();
+    const state = caret();
+    if (!state || !frame || !prefix) return;
+    const { left, top, height } = state.box;
+    // The canvas does not expose the active font. Use the existing flyout alone.
+    if (top + height + 36 > innerHeight) return;
+    host = showSuggestionOverlay({ editor: frame, value: prefix, caret: prefix.length, rich: null, choices }, completion,
+      { left, top, lineLeft: left, wordLeft: left, lineHeight: height, font: '14px sans-serif', color: '', flyoutOnly: true },
+      settings.opacity, settings.acceptKey);
+    selection = { completion, left, top };
+  }
+  function keydown(event: KeyboardEvent) {
+    if (!event.isTrusted) return;
+    if (event.defaultPrevented || event.isComposing) { reset(); return; }
+    const current = selection;
+    if (current && isDismissKey(event)) {
+      clear(); event.preventDefault(); event.stopImmediatePropagation(); return;
+    }
+    const direction = cycleDirection(event);
+    if (current && direction) {
+      const next = cycleCompletion(choices, current.completion, direction);
+      if (next) { render(next); event.preventDefault(); event.stopImmediatePropagation(); }
+      return;
+    }
+    if (current && isAcceptKey(event, settings.acceptKey)) {
+      const state = caret();
+      const source = frame?.contentWindow;
+      if (!source || !state || state.box.left !== current.left || state.box.top !== current.top) { reset(); return; }
+      const realm = source as Window & typeof globalThis;
+      const data = new realm.DataTransfer();
+      data.setData('text/plain', current.completion.suffix);
+      reset();
+      event.preventDefault(); event.stopImmediatePropagation();
+      state.target.dispatchEvent(new realm.ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+      return;
+    }
+    if (event.key === 'Control' || event.key === 'Shift' || event.key === 'Alt') return;
+    clear();
+    if (event.key === 'End' && event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey && caret()) {
+      reset(); atEnd = true; armedLocation = location.href; return;
+    }
+    if (!atEnd || event.ctrlKey || event.altKey || event.metaKey || !caret()) { reset(); return; }
+    if (event.key === ' ' || event.key === 'Enter') { prefix = ''; return; }
+    if (prefix === null || prefix.length >= 64 || !/^[A-Za-z]$/.test(event.key)) { reset(); return; }
+    prefix += event.key;
+    const candidate = prefix;
+    const version = generation;
+    const priorCaret = caret();
+    timer = setTimeout(() => {
+      void authorize().then(allowed => {
+        const currentCaret = caret();
+        if (!allowed || !priorCaret || !currentCaret || version !== generation || signal.aborted) return;
+        if (currentCaret.box.left === priorCaret.box.left && currentCaret.box.top === priorCaret.box.top) return;
+        choices = completionsAt(candidate, candidate.length, candidate.length, { minimumPrefixLength: settings.minimumPrefixLength, contextAware: false });
+        if (choices[0]) render(choices[0]);
+      }).catch(reset);
+    }, settings.delayMs);
+  }
+  function bind() {
+    const next = document.querySelector('iframe.docs-texteventtarget-iframe');
+    if (!(next instanceof HTMLIFrameElement) || !next.contentDocument || next === frame && next.contentDocument === frameDocument) return;
+    frameEvents?.abort(); reset(); frame = next; frameDocument = next.contentDocument;
+    frameEvents = new AbortController();
+    const options = { capture: true, signal: frameEvents.signal };
+    frameDocument.addEventListener('keydown', keydown, options);
+    for (const name of ['pointerdown', 'compositionstart', 'cut', 'drop', 'blur']) frameDocument.addEventListener(name, reset, options);
+    frameDocument.addEventListener('paste', event => { if (event.isTrusted) reset(); }, options);
+  }
+  const options = { capture: true, signal };
+  document.addEventListener('focus', bind, options);
+  document.addEventListener('pointerdown', () => { reset(); bind(); }, options);
+  document.addEventListener('load', bind, options);
+  document.addEventListener('visibilitychange', reset, options);
+  document.addEventListener('scroll', clear, options);
+  window.addEventListener('resize', clear, options);
+  signal.addEventListener('abort', () => { frameEvents?.abort(); reset(); }, { once: true });
+  bind();
+}

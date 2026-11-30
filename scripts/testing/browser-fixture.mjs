@@ -36,7 +36,11 @@ function connect(url) {
     const { id, result, error, method, params, sessionId } = JSON.parse(data);
     if (method === 'Runtime.executionContextCreated') {
       const context = params.context;
-      if (context.name === 'LazyWords') contexts.set(sessionId, context.id);
+      if (context.name === 'LazyWords') {
+        const frames = contexts.get(sessionId) ?? new Map();
+        frames.set(context.auxData?.frameId, context.id);
+        contexts.set(sessionId, frames);
+      }
     }
     if (method === 'Runtime.executionContextsCleared') contexts.delete(sessionId);
     if (method === 'Network.requestWillBeSent' && /^https?:/.test(params.request.url)) {
@@ -70,7 +74,10 @@ function connect(url) {
         socket.send(JSON.stringify({ id, method, params, sessionId }));
       });
     },
-    isolatedContext(sessionId) { return contexts.get(sessionId); },
+    isolatedContext(sessionId, frameId) {
+      const frames = contexts.get(sessionId);
+      return frameId ? frames?.get(frameId) : [...(frames?.values() ?? [])].at(-1);
+    },
     httpRequestCount(sessionId) { return httpRequests.get(sessionId) ?? 0; },
     close() { socket.close(); },
   };
@@ -90,7 +97,7 @@ async function attach(browser, targetId) {
   const send = (method, params) => browser.send(method, params, sessionId);
   return {
     send,
-    isolatedContext: () => browser.isolatedContext(sessionId),
+    isolatedContext: frameId => browser.isolatedContext(sessionId, frameId),
     httpRequestCount: () => browser.httpRequestCount(sessionId),
     async evaluate(expression, contextId) {
       const evaluation = await send('Runtime.evaluate', { expression, contextId, awaitPromise: true, returnByValue: true });
@@ -460,7 +467,8 @@ const liveWordCounter = process.argv[3] === '--wordcounter';
 const accessRequest = process.argv[3] === '--access-request';
 const docsScreenReader = process.argv[3] === '--docs-screen-reader';
 const docsInsertion = process.argv[3] === '--docs-insertion';
-const docsProbe = process.argv[3] === '--docs-probe' || docsScreenReader || docsInsertion;
+const docsAdapter = process.argv[3] === '--docs-adapter';
+const docsProbe = process.argv[3] === '--docs-probe' || docsScreenReader || docsInsertion || docsAdapter;
 if (process.argv[3] && !liveWordCounter && !docsProbe && !accessRequest) throw new Error('Unknown browser fixture mode.');
 if (process.platform !== 'win32' || !executable) {
   throw new Error('Pass the path to a Chromium test browser executable on Windows.');
@@ -503,7 +511,7 @@ try {
     await setStorage(worker, { 'site-requests:v1:enabled': false });
     await waitFor(async () => !await pending(), 'site request cancellation');
     console.log(version + (supported ? ' registered and canceled a browser-native access request without granting it.' : ' lacks the automatic request API and kept manual authorization.'));
-  }]] : docsProbe ? [['docs', null, async (browser, _worker, version) => {
+  }]] : docsProbe ? [['docs', docsAdapter ? 'https://docs.google.com' : null, async (browser, worker, version) => {
     const address = new URL(process.env.LAZYWORDS_DEV_DOC);
     assert.equal(address.origin, 'https://docs.google.com');
     assert.match(address.pathname, /^\/document\/d\/[A-Za-z0-9_-]+\/edit$/);
@@ -579,12 +587,76 @@ try {
         inputFrameFocused: Boolean(frame && document.activeElement === frame), frameSelectionCollapsed: selection?.isCollapsed,
         frameSelectionHasTextAnchor: selection?.anchorNode?.nodeType === Node.TEXT_NODE,
         overlayCaretVisible: Boolean(caret), caretX: caret?.getBoundingClientRect().left, caretY: caret?.getBoundingClientRect().top,
+        caretHeight: caret?.getBoundingClientRect().height,
         writableBridge: frame?.contentDocument?.activeElement?.isContentEditable === true,
         undoControl: undo ? { ariaDisabled: undo.getAttribute('aria-disabled'), disabled: undo.hasAttribute('disabled'),
           visible: Boolean(undo.getClientRects().length), disabledClass: [...undo.classList].some(name => name.endsWith('-disabled')) } : null };
     })()`;
     const baseline = await tab.evaluate(readCaretMetadata);
     console.log({ baseline });
+    if (docsAdapter) {
+      assert.ok(baseline.selectedTab6 && baseline.inputFrameFocused && baseline.writableBridge);
+      const currentAddress = new URL(await tab.evaluate('location.href'));
+      assert.equal(currentAddress.origin, address.origin);
+      assert.ok(currentAddress.pathname.includes(`/d/${address.pathname.split('/')[3]}/edit`));
+      await tab.send('Runtime.enable');
+      const { frameTree: { frame: { id: topFrameId } } } = await tab.send('Page.getFrameTree');
+      assert.equal(tab.isolatedContext(topFrameId), undefined, 'Docs preview starts off.');
+      await setStorage(worker, { 'docs-preview:v1:enabled': true, 'site:v1:https://docs.google.com': { enabled: true, paused: false } });
+      try {
+        await waitFor(async () => {
+          const contextId = tab.isolatedContext(topFrameId);
+          return contextId && await tab.evaluate('window === top && typeof globalThis.__lazywordsStart === "function"', contextId);
+        }, 'installed Docs controller');
+      } catch (error) {
+        const contextId = tab.isolatedContext(topFrameId);
+        console.error({ registered: (await worker.evaluate('chrome.scripting.getRegisteredContentScripts()')).length,
+          context: contextId && await tab.evaluate('({ topFrame: window === top, runtime: Boolean(chrome.runtime?.id), controller: typeof globalThis.__lazywordsStart })', contextId).catch(() => null) });
+        throw error;
+      }
+      await delay(350);
+      if (process.env.LAZYWORDS_DOCS_BOLD === '1') await press(tab, 'b', 'KeyB', 66, undefined, 2);
+      await press(tab, 'End', 'End', 35, undefined, 2);
+      await delay(250);
+      const initial = await tab.evaluate(readCaretMetadata);
+      const same = (a, b) => a.caretX === b.caretX && a.caretY === b.caretY;
+      const capture = async (stage, end) => {
+        if (process.env.LAZYWORDS_DOCS_CAPTURE !== '1') return;
+        assert.ok(end.caretY === initial.caretY && end.caretX > initial.caretX, 'Expected one scratch line.');
+        const clip = { x: initial.caretX + 1, y: initial.caretY, width: end.caretX - initial.caretX - 1, height: initial.caretHeight, scale: 2 };
+        const { data } = await tab.send('Page.captureScreenshot', { clip, captureBeyondViewport: false });
+        await writeFile(resolve(`.docs-scratch-${stage}.png`), Buffer.from(data, 'base64'));
+      };
+      try {
+        await typeText(tab, ' therm');
+        await waitFor(() => tab.evaluate(overlay), 'Docs adapter suggestion');
+        const prefix = await tab.evaluate(readCaretMetadata);
+        assert.ok(prefix.selectedTab6 && prefix.inputFrameFocused && !same(initial, prefix));
+        await capture('prefix', prefix);
+        await press(tab, 'Tab', 'Tab', 9);
+        const accepted = await waitFor(async () => {
+          const state = await tab.evaluate(readCaretMetadata);
+          return state.selectedTab6 && state.inputFrameFocused && !same(state, prefix) && state;
+        }, 'Docs adapter suffix insertion');
+        await capture('accepted', accepted);
+        await press(tab, 'z', 'KeyZ', 90, undefined, 2);
+        await waitFor(async () => same(await tab.evaluate(readCaretMetadata), prefix), 'Docs adapter native Undo');
+        await capture('undone', prefix);
+        assert.ok(!same(accepted, prefix));
+        console.log(version + ' passed the installed Docs preview flyout, Tab acceptance and native Undo.');
+      } finally {
+        for (let count = 0; count < 7; count++) {
+          const state = await tab.evaluate(readCaretMetadata);
+          if (!state.selectedTab6 || !state.inputFrameFocused || same(state, initial)) break;
+          await press(tab, 'z', 'KeyZ', 90, undefined, 2);
+          await delay(200);
+        }
+        assert.ok(same(await tab.evaluate(readCaretMetadata), initial), 'Scratch adapter cleanup did not restore the initial caret.');
+      }
+      await setStorage(worker, { 'docs-preview:v1:enabled': false });
+      await waitFor(async () => (await worker.evaluate('chrome.scripting.getRegisteredContentScripts()')).length === 0, 'Docs preview unregistration');
+      assert.equal(await tab.evaluate(overlay), false);
+    }
     if (docsScreenReader) {
       assert.ok(baseline.selectedTab6 && baseline.inputFrameFocused, 'Tab 6 must still own editing focus.');
       if (!baseline.accessibilityMenuVisible) await press(tab, 'z', 'KeyZ', 90, undefined, 3);

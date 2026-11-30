@@ -5,6 +5,7 @@ import { createPersonalizationStore } from './personalization';
 import { planRegistrations, type ContentRegistration, type InstalledRegistration } from './registrations';
 import { createSiteRequests, type SiteRequestApi } from './site-requests';
 import { SITE_REQUESTS_KEY, type PermissionSelection } from '../shared/site-requests';
+import { DOCS_ORIGIN, DOCS_PREVIEW_KEY, isGoogleDocsEditorUrl } from '../shared/compatibility';
 type Event<T> = { addListener(listener: T): void };
 type Tab = { id?: number; url?: string; incognito?: boolean };
 type Sender = { id?: string; url?: string; frameId?: number; tab?: Tab };
@@ -21,10 +22,13 @@ const personalization = createPersonalizationStore(api.storage.local);
 const siteRequests = createSiteRequests(api);
 async function authorize(url: string | undefined, incognito = false, autocorrectOnly = false, learning = false) {
   const origin = url && siteOrigin(url);
-  if (!origin || !supportsOrigin(origin) || incognito) return false;
+  if (!origin || incognito) return false;
+  const docs = origin === DOCS_ORIGIN;
+  if (docs ? !isGoogleDocsEditorUrl(url!) || autocorrectOnly || learning : !supportsOrigin(origin)) return false;
   const raw = await api.storage.local.get(['setting:v1:enabled', 'setting:v1:autocomplete', 'setting:v1:autocorrect',
-    'site:v1:' + origin, learningExclusionPrefix + origin]);
+    'site:v1:' + origin, docs ? DOCS_PREVIEW_KEY : learningExclusionPrefix + origin]);
   const settings = settingsFor(raw, origin);
+  if (docs && (raw[DOCS_PREVIEW_KEY] !== true || !settings.autocomplete)) return false;
   if (autocorrectOnly && !settings.autocorrect) return false;
   if (learning && (!settings.autocomplete || raw[learningExclusionPrefix + origin] === true)) return false;
   return allowed(settings, await api.permissions.contains({ origins: [hostPattern(origin)] }), incognito);
@@ -70,8 +74,9 @@ api.runtime.onMessage.addListener((message, sender, respond) => {
   const origin = sender.url && siteOrigin(sender.url);
   if (sender.id !== api.runtime.id || sender.frameId !== 0 || !sender.tab || sender.tab.id === undefined || sender.tab.incognito || !origin || origin !== siteOrigin(sender.tab.url ?? '')) { respond(false); return; }
   const learning = request.type === 'lazywords:learn';
+  if (origin === DOCS_ORIGIN && !isGoogleDocsEditorUrl(sender.tab.url ?? '')) { respond(false); return; }
   if (learning && (isChatLocation(sender.url!) || isChatLocation(sender.tab.url ?? ''))) { respond(false); return; }
-  const check = () => authorize(origin, false, request.type === 'lazywords:authorize' && request.feature === 'autocorrect', learning);
+  const check = () => authorize(sender.url, false, request.type === 'lazywords:authorize' && request.feature === 'autocorrect', learning);
   const operation = request.type === 'lazywords:learn' ? personalization.observe(origin, request, check) : check();
   void operation.then(respond, () => respond(false));
   return true;
@@ -79,7 +84,7 @@ api.runtime.onMessage.addListener((message, sender, respond) => {
 api.storage.onChanged.addListener((changes, area) => {
   if (area && area !== 'local') return;
   if (!changes || Object.keys(changes).some(key => key.startsWith('site:v1:') ||
-    ['setting:v1:enabled', 'setting:v1:autocomplete', 'setting:v1:autocorrect', SITE_REQUESTS_KEY].includes(key))) {
+    ['setting:v1:enabled', 'setting:v1:autocomplete', 'setting:v1:autocorrect', SITE_REQUESTS_KEY, DOCS_PREVIEW_KEY].includes(key))) {
     reconcile();
     siteRequests.refresh();
   }

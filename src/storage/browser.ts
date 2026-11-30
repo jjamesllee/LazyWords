@@ -1,4 +1,4 @@
-import { siteCompatibility } from '../shared/compatibility';
+import { DOCS_ORIGIN, DOCS_PREVIEW_KEY, siteCompatibility } from '../shared/compatibility';
 import { DEFAULT_SETTINGS } from '../shared/settings';
 import { learningExclusionPrefix, learningExclusions } from '../shared/learning-scope';
 import { hostPattern, siteOrigin, siteState } from '../shared/sites';
@@ -72,6 +72,14 @@ export async function getSites(api = browserApi()): Promise<Record<string, SiteP
 export async function authorizeSite(origin: string, api = browserApi()): Promise<boolean> {
   return authorizeSites([origin], api);
 }
+export async function getDocsPreview(api = browserApi()): Promise<boolean> {
+  return (await api.storage.local.get(DOCS_PREVIEW_KEY))[DOCS_PREVIEW_KEY] === true;
+}
+export async function authorizeDocsPreview(api = browserApi()): Promise<boolean> {
+  if (!await api.permissions.request({ origins: [hostPattern(DOCS_ORIGIN)] })) return false;
+  await api.storage.local.set({ [DOCS_PREVIEW_KEY]: true, [prefix + DOCS_ORIGIN]: { enabled: true, paused: false } });
+  return true;
+}
 export async function authorizeSites(selected: readonly string[], api = browserApi()): Promise<boolean> {
   const unique = [...new Set(selected)];
   if (!unique.length) return false;
@@ -87,6 +95,7 @@ export async function authorizeSites(selected: readonly string[], api = browserA
 export async function disableSite(origin: string, api = browserApi()) {
   const origins = [hostPattern(origin)];
   await api.storage.local.set({ [prefix + origin]: { enabled: false, paused: false } });
+  if (origin === DOCS_ORIGIN) await api.storage.local.remove(DOCS_PREVIEW_KEY);
   await api.permissions.remove({ origins });
   if (await api.permissions.contains({ origins })) throw new Error('Website disabled in LazyWords, but browser permission remains. Review the browser permission settings.');
 }
