@@ -24,7 +24,7 @@ export function readEditorText(plainOnly = false): EditorTextSnapshot | null {
     if (value === null) return null;
     const caret = editor.selectionStart;
     if (caret === null || caret !== editor.selectionEnd) return null;
-    if (caret !== value.length && !/^[ \n]$/.test(value[caret]!)) return null;
+    if (caret !== value.length && !/^(?:[ \n]|[.!?,;:](?:[ \n]|$))/.test(value.slice(caret, caret + 2))) return null;
     return { editor, value, caret, rich: null };
   }
   const rich = plainOnly ? null : readRichEditor(editor);

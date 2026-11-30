@@ -394,6 +394,24 @@ async function verifyEditorsAndLearning(browser, worker) {
   await press(writing, 'z', 'KeyZ', 90, undefined, 2);
   assert.equal(await writing.evaluate(inputValue), 'therm next words stay unchanged');
 
+  for (const tag of ['input[type=text]', 'textarea']) {
+    const field = `document.querySelector(${JSON.stringify(tag)})`;
+    await writing.evaluate(`(() => {
+      const editor = ${field};
+      editor.value = 'ther. Next sentence';
+      editor.scrollIntoView({ block: 'center' });
+      editor.focus();
+      editor.setSelectionRange(4, 4);
+      editor.scrollTop = 0;
+    })()`);
+    await press(writing, 'm', 'KeyM', 77, 'm');
+    await waitFor(() => writing.evaluate(overlay), 'completion before sentence punctuation in ' + tag);
+    await press(writing, 'Tab', 'Tab', 9);
+    assert.equal(await writing.evaluate(field + '.value'), 'thermodynamics. Next sentence');
+    await press(writing, 'z', 'KeyZ', 90, undefined, 2);
+    assert.equal(await writing.evaluate(field + '.value'), 'therm. Next sentence');
+  }
+
   for (const selector of ['[aria-label=Draft]', 'section[role=textbox]']) {
     const editor = `document.querySelector(${JSON.stringify(selector)})`;
     await writing.evaluate(`(() => {

@@ -97,10 +97,10 @@ describe('website keyboard controller with a DOM', () => {
     expect(key('Tab').defaultPrevented).toBe(true);
     expect(nativeInsert).toHaveBeenCalledWith('insertText', false, 'odynamics');
   });
-  it('shows only the flyout when existing text follows the caret on the same line', async () => {
+  it.each([' with surroundings', '. Next sentence', '?'])('shows only the flyout before same-line text: %s', async right => {
     const input = await setup();
     const shadow = vi.spyOn(Element.prototype, 'attachShadow');
-    input.value = 'therm with surroundings';
+    input.value = 'therm' + right;
     input.setSelectionRange(5, 5);
     input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
     await vi.advanceTimersByTimeAsync(51);
@@ -109,6 +109,15 @@ describe('website keyboard controller with a DOM', () => {
     expect(contents.querySelector('.lw-flyout')?.textContent).toContain('thermodynamics');
     expect(key('Tab').defaultPrevented).toBe(true);
     expect(nativeInsert).toHaveBeenCalledWith('insertText', false, 'odynamics');
+  });
+  it.each(['.example', ':123', '/page', 'al'])('leaves tokens joined to the prefix alone: %s', async right => {
+    const input = await setup();
+    input.value = 'therm' + right;
+    input.setSelectionRange(5, 5);
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
+    await vi.advanceTimersByTimeAsync(51);
+    expect(overlay()).toBeNull();
+    expect(key('Tab').defaultPrevented).toBe(false);
   });
   it('handles input retargeted by an open shadow root and clears when its editor blurs', async () => {
     await setup();

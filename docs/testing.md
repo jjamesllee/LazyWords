@@ -223,3 +223,7 @@ Chrome for Testing 158.0.8127.88 and Opera GX 139.0.6053.63 passed the isolated 
 ### Structured rich editors, 2026-11-30, v0.10.16
 
 232 automated checks passed. Isolated Chrome and Opera GX accepted a completion in an italicized ordered-list item with sibling items, a heading, an unordered list and a block quote. Undo restored the exact markup. The full generic browser fixtures passed in both, including lifecycle, offline typing, resize, wrapped textareas, open shadow roots and protected-field exclusions.
+
+### Plain-field sentence punctuation, 2026-11-30, v0.10.17
+
+238 automated checks passed. Isolated Chrome and Opera GX both inserted the suffix before an existing period while preserving the next sentence in native inputs and textareas. Undo restored the exact text. The controller tests cover flyout-only rendering and joined-token rejection. An initial Opera GX run stopped at the existing timing fixture. The full isolated retry passed.
