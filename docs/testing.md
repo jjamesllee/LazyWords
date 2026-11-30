@@ -215,3 +215,7 @@ In the isolated Chrome for Testing 158.0.8127.88 and Opera GX 139.0.6053.63 fixt
 ### Google Docs punctuation, 2026-11-30, v0.10.14
 
 Chrome for Testing 158.0.8127.88 and Opera GX 139.0.6053.63 passed the isolated live Tab 6 punctuation case. Suggestions appeared before a period followed by an existing word. Tab inserted only the suffix, and native Undo preserved the period and following word. Mid-word suggestions stayed hidden. The scratch fixture cleaned up its dummy text. Unit checks reject dotted domains and unbroken token punctuation.
+
+### Same-origin embedded fields, 2026-11-30, v0.10.15
+
+231 automated checks passed. Isolated Chrome and Opera GX fixture runs with --plain-frames verified completion, native Undo, hidden-frame exclusion and pause cleanup in an authorized same-origin iframe. The fixture confirmed no personal learning writes from within the frame. Worker checks rejected mismatched and opaque origins and frame requests for learning or autocorrect.

@@ -441,6 +441,47 @@ async function verifyEditorsAndLearning(browser, worker) {
   }
 }
 
+async function verifySameOriginFrames(browser, worker) {
+  const key = 'site:v1:' + origin;
+  await setStorage(worker, { [key]: { enabled: true }, 'setting:v1:persistentLearning': true });
+  await waitFor(async () => (await worker.evaluate('chrome.scripting.getRegisteredContentScripts()')).some(script => script.allFrames), 'frame registration');
+  const tab = await openTarget(browser, origin + '/frame-parent');
+  await tab.send('Page.bringToFront');
+  await waitFor(() => tab.evaluate('location.pathname === "/frame-parent" && Boolean(document.querySelector("input"))'), 'frame parent');
+  const iframe = 'document.getElementById("embedded-draft")';
+  await tab.evaluate(`(() => {
+    const frame = document.createElement('iframe');
+    frame.id = 'embedded-draft';
+    frame.style.cssText = 'display:block;width:720px;height:360px;border:0';
+    frame.src = ${JSON.stringify(origin + '/frame-editor')};
+    document.body.prepend(frame);
+  })()`);
+  const child = `${iframe}.contentDocument`;
+  const field = `${child}.querySelector('input[type=text]')`;
+  const childOverlay = `Boolean(${child}.querySelector('html > div[aria-hidden=true]'))`;
+  await waitFor(() => tab.evaluate(`Boolean(${field})`), 'frame editor');
+  await delay(500);
+  await tab.evaluate(`${field}.focus()`);
+  await typeText(tab, 'therm');
+  await waitFor(() => tab.evaluate(childOverlay), 'same-origin native field completion');
+  assert.equal(await tab.evaluate(overlay), false);
+  await press(tab, 'Tab', 'Tab', 9);
+  assert.equal(await tab.evaluate(`${field}.value`), 'thermodynamics');
+  await press(tab, 'z', 'KeyZ', 90, undefined, 2);
+  assert.equal(await tab.evaluate(`${field}.value`), 'therm');
+  assert.equal(await worker.evaluate('chrome.storage.local.get("personalization:v1").then(data => data["personalization:v1"])'), undefined);
+
+  await tab.evaluate(`${iframe}.style.opacity = '0'; ${field}.value = ''; ${field}.focus()`);
+  await typeText(tab, 'therm');
+  await delay(180);
+  assert.equal(await tab.evaluate(childOverlay), false, 'Hidden frame must not show suggestions.');
+  await tab.evaluate(`${iframe}.style.opacity = '1'; ${field}.value = ''; ${field}.focus()`);
+  await typeText(tab, 'therm');
+  await waitFor(() => tab.evaluate(childOverlay), 'suggestion after restoring frame visibility');
+  await setStorage(worker, { [key]: { enabled: true, paused: true } });
+  await waitFor(async () => !await tab.evaluate(childOverlay), 'clear frame overlay when paused');
+}
+
 async function verifySettingsTab(browser, worker) {
   const urls = await worker.evaluate('["popup.html", "options.html"].map(path => chrome.runtime.getURL(path))');
   const tabButton = '[...document.querySelectorAll("button")].find(button => button.textContent === "Website settings")';
@@ -466,6 +507,7 @@ async function verifySettingsTab(browser, worker) {
 const executable = process.argv[2];
 const liveWordCounter = process.argv[3] === '--wordcounter';
 const accessRequest = process.argv[3] === '--access-request';
+const plainFrames = process.argv[3] === '--plain-frames';
 const docsScreenReader = process.argv[3] === '--docs-screen-reader';
 const docsInsertion = process.argv[3] === '--docs-insertion';
 const docsContinuous = process.argv[3] === '--docs-continuous';
@@ -474,7 +516,7 @@ const docsPunctuation = process.argv[3] === '--docs-punctuation';
 const docsAuto = process.argv[3] === '--docs-auto' || docsAutoReload || docsPunctuation;
 const docsAdapter = process.argv[3] === '--docs-adapter' || docsContinuous || docsAuto;
 const docsProbe = process.argv[3] === '--docs-probe' || docsScreenReader || docsInsertion || docsAdapter;
-if (process.argv[3] && !liveWordCounter && !docsProbe && !accessRequest) throw new Error('Unknown browser fixture mode.');
+if (process.argv[3] && !liveWordCounter && !docsProbe && !accessRequest && !plainFrames) throw new Error('Unknown browser fixture mode.');
 if (process.platform !== 'win32' || !executable) {
   throw new Error('Pass the path to a Chromium test browser executable on Windows.');
 }
@@ -493,7 +535,10 @@ try {
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
   const port = server.address().port;
   const wordCounter = 'https://wordcounter.net';
-  const cases = accessRequest ? [['access-request', null, async (browser, worker, version) => {
+  const cases = plainFrames ? [['plain-frames', origin, async (browser, worker, version) => {
+    await verifySameOriginFrames(browser, worker);
+    console.log(version + ' passed same-origin frame completion, Undo, hidden-field exclusion and pause cleanup.');
+  }]] : accessRequest ? [['access-request', null, async (browser, worker, version) => {
     const tab = await openTarget(browser, origin + '/access-request');
     await tab.send('Page.bringToFront');
     await waitFor(() => tab.evaluate('document.querySelector("input") !== null'), 'site request fixture');

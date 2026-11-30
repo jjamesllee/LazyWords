@@ -14,6 +14,7 @@ import { showSuggestionOverlay } from './overlay/render';
 import { textareaMeasurements } from './overlay/textarea-wrap';
 import { activeEditorElement, editorParent } from './focus';
 import { attachDocsPreview } from './adapters/docs';
+import { frameScope } from './frame-scope';
 
 type StorageChanges = Record<string, { newValue?: unknown }>;
 type Api = { runtime: { sendMessage(m: unknown): Promise<boolean>; onMessage: { addListener(fn: (m: { type?: string }) => void): void } }; storage: { local?: { get(keys: string[]): Promise<Record<string, unknown>> }; onChanged: { addListener(fn: (changes?: StorageChanges) => void): void } } };
@@ -21,11 +22,12 @@ const api = (globalThis as typeof globalThis & { chrome: Api }).chrome;
 const scope = globalThis as typeof globalThis & { __lazywordsStart?: () => void };
 if (scope.__lazywordsStart) scope.__lazywordsStart();
 else {
+  const embedded = window !== window.top;
   let settings = parsePredictionSettings({ 'setting:v1:contextAware': false, 'setting:v1:personalLearning': false });
   let persistentLearning = false;
   const exclusionKey = learningExclusionPrefix + location.origin;
   let learningExcluded = false;
-  const learningAllowedHere = () => !learningExcluded && !isChatLocation(location.href);
+  const learningAllowedHere = () => !embedded && !learningExcluded && !isChatLocation(location.href);
   let previousLearningScope: boolean | undefined;
   let personalization = parsePersonalization(undefined);
   let learned = learnedBoosts(personalization);
@@ -64,7 +66,7 @@ else {
     listeners?.abort(); listeners = undefined; clear();
   }
   function canReadEditor() {
-    if (!enabled || composing || document.visibilityState === 'hidden') return false;
+    if (!enabled || composing || document.visibilityState === 'hidden' || embedded && !frameScope(true)) return false;
     const active = activeEditorElement();
     if (sessionEditor !== active) { resetSession(); sessionEditor = active; }
     return true;
@@ -76,7 +78,7 @@ else {
       ...(!persistentLearning && settings.contextAware && settings.personalLearning && learningAllowedHere() ? { sessionFrequency: session.snapshot() } : {}),
       ...(persistentLearning ? { learnedBoosts: learned } : {}),
       customWords: personalization.custom,
-    });
+    }, embedded);
   }
   function learn(value: string, event: WordEvent, alternative = false) {
     if (!enabled || !persistentLearning || !learningAllowedHere()) return;
@@ -110,9 +112,9 @@ else {
     observer = new MutationObserver(records => {
       if (records.every(record => record.type === 'childList'
         && [...record.addedNodes, ...record.removedNodes].every(node => textareaMeasurements.has(node)))) return;
-      if (!host?.isConnected || activeEditorElement() !== snapshot.editor
+      if (!host?.isConnected || activeEditorElement() !== snapshot.editor || embedded && !frameScope(true)
         || records.some(record => snapshot.editor.contains(record.target) && record.type !== 'attributes')
-        || !sameEditorSnapshot(readEditorText(), snapshot)) {
+        || !sameEditorSnapshot(readEditorText(embedded), snapshot)) {
         clear();
         return;
       }
@@ -206,6 +208,7 @@ else {
   async function start() {
     stop();
     const docs = isGoogleDocsOrigin(location.origin);
+    if (embedded && (docs || !frameScope())) return;
     if (docs && (!isGoogleDocsEditorUrl(location.href) || !api.storage.local)) return;
     const version = generation;
     try {
@@ -214,16 +217,16 @@ else {
       const authorized = await api.runtime.sendMessage({ type: 'lazywords:authorize' });
       if (version !== generation || authorized !== true) return;
       if (api.storage.local) {
-        const raw = await api.storage.local.get(docs ? PREDICTION_SETTING_KEYS : [...PREDICTION_SETTING_KEYS, PERSISTENT_LEARNING_KEY, PERSONALIZATION_KEY, exclusionKey]);
+        const raw = await api.storage.local.get(docs || embedded ? PREDICTION_SETTING_KEYS : [...PREDICTION_SETTING_KEYS, PERSISTENT_LEARNING_KEY, PERSONALIZATION_KEY, exclusionKey]);
         if (version !== generation) return;
         settings = parsePredictionSettings(raw);
-        if (!docs) {
+        if (!docs && !embedded) {
           persistentLearning = raw[PERSISTENT_LEARNING_KEY] === true;
           learningExcluded = raw[exclusionKey] === true;
           updatePersonalization(raw[PERSONALIZATION_KEY]);
         }
       }
-      if (version !== generation || docs && !settings.autocomplete) return;
+      if (version !== generation || (docs || embedded) && !settings.autocomplete) return;
       enabled = true;
       if (docs) {
         listeners = new AbortController();
@@ -240,7 +243,7 @@ else {
       void start();
       return;
     }
-    if (enabled && !isGoogleDocsOrigin(location.origin) && Object.hasOwn(changes, PERSONALIZATION_KEY)) {
+    if (enabled && !embedded && !isGoogleDocsOrigin(location.origin) && Object.hasOwn(changes, PERSONALIZATION_KEY)) {
       const previous = personalization;
       updatePersonalization(changes[PERSONALIZATION_KEY]?.newValue);
       if (previous.epoch !== personalization.epoch) resetTypedWord();
@@ -265,7 +268,7 @@ else {
       const sessionLearning = allowedToLearn && !persistentLearning && settings.autocomplete && settings.contextAware && settings.personalLearning;
       const savedLearning = allowedToLearn && settings.autocomplete && persistentLearning;
       const plain = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
-      const watchesTyping = sessionLearning || savedLearning || (plain && settings.autocorrect);
+      const watchesTyping = sessionLearning || savedLearning || (!embedded && plain && settings.autocorrect);
       const snapshot = watchesTyping && type === 'insertText' && canReadEditor() ? readEditorText() : null;
       if (snapshot) {
         const completedWord = observeTyping(event as InputEvent, target, savedLearning);

@@ -19,11 +19,11 @@ function fixture() {
   return { api, revoke: () => { granted = false; }, pause: () => { raw = { ...raw, 'setting:v1:enabled': false }; } };
 }
 afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });
-it('registers exact approved top-frame origins, injects open tabs, and stops before unregistering', async () => {
+it('registers exact approved origins, injects open top frames, and stops before unregistering', async () => {
   const { api } = fixture(); vi.stubGlobal('chrome', api); await import('../../src/background/main');
   await vi.waitFor(() => expect(api.scripting.executeScript).toHaveBeenCalledTimes(1));
   expect(api.scripting.executeScript).toHaveBeenCalledWith({ target: { tabId: 1 }, files: ['content.js'] });
-  expect(api.scripting.registerContentScripts).toHaveBeenCalledWith([{ id: 'lazywords-0', matches: ['https://example.com/*'], js: ['content.js'], allFrames: false, persistAcrossSessions: false, runAt: 'document_idle' }]);
+  expect(api.scripting.registerContentScripts).toHaveBeenCalledWith([{ id: 'lazywords-0', matches: ['https://example.com/*'], js: ['content.js'], allFrames: true, persistAcrossSessions: false, runAt: 'document_idle' }]);
   expect(api.scripting.unregisterContentScripts).toHaveBeenCalledWith({ ids: ['lazywords-old'] });
   expect(api.tabs.sendMessage.mock.invocationCallOrder[0]).toBeLessThan(api.scripting.unregisterContentScripts.mock.invocationCallOrder[0]!);
 });
@@ -35,12 +35,27 @@ it.each(['revoke', 'pause'] as const)('cleans up without reinjecting after %s', 
   expect(state.api.scripting.registerContentScripts).toHaveBeenCalledTimes(1);
   expect(state.api.scripting.executeScript).toHaveBeenCalledTimes(1);
 });
-it('refuses authorization requests from frames and unknown senders', async () => {
+it('refuses authorization requests from incomplete and unknown senders', async () => {
   const { api } = fixture(); vi.stubGlobal('chrome', api); await import('../../src/background/main');
   const handler = api.runtime.onMessage.callbacks[0]!;
   for (const sender of [{ id: 'foreign', frameId: 0, tab: {}, url: 'https://example.com/' }, { id: 'extension-id', frameId: 1, tab: {}, url: 'https://example.com/' }, { id: 'extension-id', frameId: 0, tab: { incognito: true }, url: 'https://example.com/' }]) {
     const respond = vi.fn(); handler({ type: 'lazywords:authorize' }, sender, respond); expect(respond).toHaveBeenCalledWith(false);
   }
+});
+
+it('restricts subframe authorization to autocomplete from the same effective origin as its tab', async () => {
+  const { api } = fixture();
+  vi.stubGlobal('chrome', api);
+  await import('../../src/background/main');
+  const handler = api.runtime.onMessage.callbacks[0]!;
+  const origin = 'https://example.com';
+  const child = { id: 'extension-id', frameId: 1, origin, url: origin + '/child', tab: { id: 1, url: origin + '/parent' } };
+  const send = (message: object, sender = child) => new Promise(resolve => handler(message, sender, resolve));
+  await expect(send({ type: 'lazywords:authorize' })).resolves.toBe(true);
+  await expect(send({ type: 'lazywords:authorize' }, { ...child, origin: 'null' })).resolves.toBe(false);
+  await expect(send({ type: 'lazywords:authorize' }, { ...child, tab: { id: 1, url: 'https://different.test' } })).resolves.toBe(false);
+  await expect(send({ type: 'lazywords:authorize', feature: 'autocorrect' })).resolves.toBe(false);
+  await expect(send({ type: 'lazywords:learn', word: 'thermal', event: 'typed' })).resolves.toBe(false);
 });
 
 it('never registers, injects or grants Docs authorization with legacy consent and browser permission alone', async () => {
@@ -86,7 +101,7 @@ it('does not stop existing controllers when an unrelated tab completes loading',
 it('retains a valid registration across worker wake and leaves existing editors running', async () => {
   const { api } = fixture();
   const existing = { id: 'lazywords-0', matches: ['https://example.com/*'], js: ['content.js'],
-    allFrames: false, persistAcrossSessions: false, runAt: 'document_idle' };
+    allFrames: true, persistAcrossSessions: false, runAt: 'document_idle' };
   api.scripting.getRegisteredContentScripts.mockResolvedValue([existing]);
   vi.stubGlobal('chrome', api);
   await import('../../src/background/main');
