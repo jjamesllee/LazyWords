@@ -7,7 +7,7 @@ export function measureWrappedLine(
 ) {
   // Keep the initial contract to predictable LTR wrapping and measurable line spacing.
   if (field.wrap === 'off' || style.whiteSpace !== 'pre-wrap' || style.wordBreak !== 'normal'
-    || !['normal', 'break-word'].includes(style.overflowWrap) || style.lineHeight === 'normal'
+    || !['normal', 'break-word'].includes(style.overflowWrap)
     || !/^[\x20-\x7e\n]+$/.test(value + suffix) || !prefixLength || width <= 0) return null;
 
   const host = document.createElement('span');
@@ -18,11 +18,18 @@ export function measureWrappedLine(
   mirror.style.cssText = 'all:initial;display:block;direction:ltr;text-align:left;white-space:pre-wrap;word-break:normal;';
   mirror.style.width = `${width}px`;
   mirror.style.font = font;
-  mirror.style.lineHeight = `${lineHeight}px`;
+  const normalLineHeight = style.lineHeight === 'normal';
+  mirror.style.lineHeight = normalLineHeight ? 'normal' : `${lineHeight}px`;
   mirror.style.overflowWrap = style.overflowWrap;
   const text = document.createTextNode(value);
   mirror.append(text);
-  host.attachShadow({ mode: 'closed' }).append(mirror);
+  const root = host.attachShadow({ mode: 'closed' });
+  root.append(mirror);
+  const ruler = normalLineHeight ? mirror.cloneNode() as HTMLDivElement : null;
+  if (ruler) {
+    ruler.textContent = 'A';
+    root.append(ruler);
+  }
   document.documentElement.append(host);
 
   const range = document.createRange();
@@ -42,6 +49,10 @@ export function measureWrappedLine(
     if (Math.abs(field.scrollHeight - Math.max(field.clientHeight, box.height + verticalPadding)) > 1) return null;
     const first = characterAt(0), caret = caretAt(offset), word = characterAt(offset - prefixLength);
     if (!first?.height || !caret?.height || !word?.height || Math.abs(word.top - caret.top) > 1) return null;
+    const measuredLineHeight = ruler?.getBoundingClientRect().height ?? lineHeight;
+    if (!(measuredLineHeight > 0)) return null;
+    const row = Math.round((caret.top - first.top) / measuredLineHeight);
+    if (Math.abs(caret.top - first.top - row * measuredLineHeight) > 1) return null;
 
     // The browser must keep the existing word in place when the suffix is added.
     text.data = value.slice(0, offset) + suffix + value.slice(offset);
@@ -59,7 +70,7 @@ export function measureWrappedLine(
     }
     const start = characterAt(low);
     if (!start?.height || Math.abs(start.left - box.left) > 1) return null;
-    return { start: low, offset: caret.left - box.left, row: Math.round((caret.top - first.top) / lineHeight) };
+    return { start: low, offset: caret.left - box.left, row, lineHeight: measuredLineHeight };
   } finally {
     host.remove();
   }

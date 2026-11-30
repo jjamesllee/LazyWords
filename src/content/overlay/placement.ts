@@ -59,8 +59,6 @@ export function placementFor(snapshot: EditorSnapshot, suffix: string): Placemen
     if (snapshot.value.includes('\t')) return null;
     const textarea = element instanceof HTMLTextAreaElement;
     const scrollTop = textarea ? element.scrollTop : 0;
-    // A scrolled control needs an exact line height. A font-based estimate would drift.
-    if (scrollTop && style.lineHeight === 'normal') return null;
     const lines = snapshot.value.slice(0, snapshot.caret).split('\n');
     const currentLine = lines.at(-1)!;
     let offset = context.measureText(currentLine).width;
@@ -70,10 +68,12 @@ export function placementFor(snapshot: EditorSnapshot, suffix: string): Placemen
       ? element.clientWidth - horizontalPadding
       : rect.width - borderWidth - horizontalPadding;
     let row = lines.length - 1;
-    if (textarea && (offset > available || lines.slice(0, -1).some(line => context.measureText(line).width > available))) {
+    // Measure normal line height when an estimate would drift away from the active line.
+    if (textarea && (scrollTop > 0 && style.lineHeight === 'normal'
+      || offset > available || lines.slice(0, -1).some(line => context.measureText(line).width > available))) {
       const wrapped = measureWrappedLine(element, style, snapshot.value, snapshot.caret, visibleSuffix, prefix.length, available, lineHeight, context.font);
       if (!wrapped) return null;
-      ({ start: lineStart, offset, row } = wrapped);
+      ({ start: lineStart, offset, row, lineHeight } = wrapped);
     }
     if (offset + width > available) return null;
     lineLeft = rect.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);

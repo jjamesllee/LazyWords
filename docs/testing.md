@@ -227,3 +227,7 @@ Chrome for Testing 158.0.8127.88 and Opera GX 139.0.6053.63 passed the isolated 
 ### Plain-field sentence punctuation, 2026-11-30, v0.10.17
 
 238 automated checks passed. Isolated Chrome and Opera GX both inserted the suffix before an existing period while preserving the next sentence in native inputs and textareas. Undo restored the exact text. The controller tests cover flyout-only rendering and joined-token rejection. An initial Opera GX run stopped at the existing timing fixture. The full isolated retry passed.
+
+### Default textarea line spacing, 2026-11-30, v0.10.18
+
+238 automated checks passed. Isolated Chrome and Opera GX passed completion and Undo in vertically scrolled textareas with fixed and browser-default line height. Both passed default-height soft-wrap and wrap-boundary suppression checks. Fixture p95 on the standard input benchmark was 120.6 ms in Chrome and 89.8 ms in Opera GX. Foreground performance remains open.

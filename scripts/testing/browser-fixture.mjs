@@ -320,23 +320,25 @@ async function verifyEditorsAndLearning(browser, worker) {
 
   const textArea = 'document.querySelector("textarea")';
   const text = 'sample\n'.repeat(12) + 'ther';
-  const setup = `(() => {
-    const field = ${textArea};
-    field.style.lineHeight = '24px';
-    field.value = ${JSON.stringify(text)};
-    field.scrollIntoView({ block: 'center' });
-    field.focus();
-    field.setSelectionRange(field.value.length, field.value.length);
-    field.scrollTop = field.scrollHeight;
-    return field.scrollTop > 0;
-  })()`;
-  assert.equal(await writing.evaluate(setup), true);
-  await press(writing, 'm', 'KeyM', 77, 'm');
-  await waitFor(() => writing.evaluate(overlay), 'completion in a vertically scrolled textarea');
-  await press(writing, 'Tab', 'Tab', 9);
-  assert.equal(await writing.evaluate(textArea + '.value'), text + 'modynamics');
-  await press(writing, 'z', 'KeyZ', 90, undefined, 2);
-  assert.equal(await writing.evaluate(textArea + '.value'), text + 'm');
+  for (const lineHeight of ['24px', 'normal']) {
+    const setup = `(() => {
+      const field = ${textArea};
+      field.style.lineHeight = ${JSON.stringify(lineHeight)};
+      field.value = ${JSON.stringify(text)};
+      field.scrollIntoView({ block: 'center' });
+      field.focus();
+      field.setSelectionRange(field.value.length, field.value.length);
+      field.scrollTop = field.scrollHeight;
+      return field.scrollTop > 0;
+    })()`;
+    assert.equal(await writing.evaluate(setup), true);
+    await press(writing, 'm', 'KeyM', 77, 'm');
+    await waitFor(() => writing.evaluate(overlay), 'completion in a scrolled textarea with line-height ' + lineHeight);
+    await press(writing, 'Tab', 'Tab', 9);
+    assert.equal(await writing.evaluate(textArea + '.value'), text + 'modynamics');
+    await press(writing, 'z', 'KeyZ', 90, undefined, 2);
+    assert.equal(await writing.evaluate(textArea + '.value'), text + 'm');
+  }
 
   const wrappedText = 'sample sample sample sample ther';
   await writing.evaluate(`(() => {
