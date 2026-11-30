@@ -20,7 +20,7 @@ export function readPlainValue(editor: HTMLInputElement | HTMLTextAreaElement): 
   return value.length <= (textarea ? MAX_TEXTAREA_LENGTH : MAX_INPUT_LENGTH) && supportedScroll && !/\r/.test(value) ? value : null;
 }
 
-export function readEditorText(plainOnly = false): EditorTextSnapshot | null {
+export function readEditorText(): EditorTextSnapshot | null {
   const editor = activeEditorElement();
   if (!(editor instanceof HTMLElement)) return null;
   if (editor instanceof HTMLInputElement || editor instanceof HTMLTextAreaElement) {
@@ -31,12 +31,12 @@ export function readEditorText(plainOnly = false): EditorTextSnapshot | null {
     if (caret !== value.length && !/^(?:[ \n]|[.!?,;:](?:[ \n]|$))/.test(value.slice(caret, caret + 2))) return null;
     return { editor, value, caret, rich: null };
   }
-  const rich = plainOnly ? null : readRichEditor(editor);
+  const rich = readRichEditor(editor);
   return rich ? { editor, value: rich.value, caret: rich.caret, rich } : null;
 }
 
-export function readActiveEditor(options: PredictionOptions = {}, plainOnly = false): EditorSnapshot | null {
-  const snapshot = readEditorText(plainOnly);
+export function readActiveEditor(options: PredictionOptions = {}): EditorSnapshot | null {
+  const snapshot = readEditorText();
   if (!snapshot) return null;
   const { editor, value, caret } = snapshot;
   const max = editor instanceof HTMLInputElement || editor instanceof HTMLTextAreaElement ? editor.maxLength : -1;

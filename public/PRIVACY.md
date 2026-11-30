@@ -4,7 +4,7 @@ Development distribution. Updated November 29, 2026.
 
 ## Site access
 
-LazyWords asks for access to individual websites when you authorize them. It processes the focused, supported editor in the top-level page or in a visible, focused plain-text field in a same-origin iframe. Learning and autocorrect are limited to the top-level page. Sensitive fields, private browsing, and unsupported editors are skipped. You can pause a site or revoke its permission from **Websites**.
+LazyWords asks for access to individual websites when you authorize them. It processes the focused, supported editor in the top-level page or in a visible, focused supported editor in a same-origin iframe. Learning and autocorrect are limited to the top-level page. Sensitive fields, private browsing, and unsupported editors are skipped. You can pause a site or revoke its permission from **Websites**.
 
 Automatic website access requests are off by default. If enabled, the optional browser tabs permission lets LazyWords identify the active website and show a browser-managed request. LazyWords stores a bounded list of recent request origins in extension session memory to avoid repeated requests. It keeps no page addresses, titles, or ordered navigation history. Each site still needs browser approval. Turning this setting off clears the request state and removes the optional tabs permission.
 

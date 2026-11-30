@@ -20,7 +20,7 @@ type Api = {
 const api = (globalThis as typeof globalThis & { chrome: Api }).chrome;
 const personalization = createPersonalizationStore(api.storage.local);
 const siteRequests = createSiteRequests(api);
-async function authorize(url: string | undefined, incognito = false, autocorrectOnly = false, learning = false, plainFrame = false) {
+async function authorize(url: string | undefined, incognito = false, autocorrectOnly = false, learning = false, embedded = false) {
   const origin = url && siteOrigin(url);
   if (!origin || incognito) return false;
   const docs = origin === DOCS_ORIGIN;
@@ -28,7 +28,7 @@ async function authorize(url: string | undefined, incognito = false, autocorrect
   const raw = await api.storage.local.get(['setting:v1:enabled', 'setting:v1:autocomplete', 'setting:v1:autocorrect',
     'site:v1:' + origin, docs ? DOCS_PREVIEW_KEY : learningExclusionPrefix + origin]);
   const settings = settingsFor(raw, origin);
-  if (plainFrame && !settings.autocomplete) return false;
+  if (embedded && !settings.autocomplete) return false;
   if (docs && (raw[DOCS_PREVIEW_KEY] !== true || !settings.autocomplete)) return false;
   if (autocorrectOnly && !settings.autocorrect) return false;
   if (learning && (!settings.autocomplete || raw[learningExclusionPrefix + origin] === true)) return false;
@@ -77,11 +77,11 @@ api.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.id !== api.runtime.id || !Number.isInteger(sender.frameId) || sender.frameId! < 0 || !sender.tab || sender.tab.id === undefined || sender.tab.incognito || !origin || origin !== siteOrigin(sender.tab.url ?? '')) { respond(false); return; }
   const learning = request.type === 'lazywords:learn';
   const autocorrect = request.type === 'lazywords:authorize' && request.feature === 'autocorrect';
-  const plainFrame = sender.frameId !== 0;
-  if (plainFrame && (sender.origin !== origin || origin === DOCS_ORIGIN || learning || autocorrect)) { respond(false); return; }
+  const embedded = sender.frameId !== 0;
+  if (embedded && (sender.origin !== origin || origin === DOCS_ORIGIN || learning || autocorrect)) { respond(false); return; }
   if (origin === DOCS_ORIGIN && !isGoogleDocsEditorUrl(sender.tab.url ?? '')) { respond(false); return; }
   if (learning && (isChatLocation(sender.url!) || isChatLocation(sender.tab.url ?? ''))) { respond(false); return; }
-  const check = () => authorize(sender.url, false, autocorrect, learning, plainFrame);
+  const check = () => authorize(sender.url, false, autocorrect, learning, embedded);
   const operation = request.type === 'lazywords:learn' ? personalization.observe(origin, request, check) : check();
   void operation.then(respond, () => respond(false));
   return true;

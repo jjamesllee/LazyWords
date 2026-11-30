@@ -78,7 +78,7 @@ else {
       ...(!persistentLearning && settings.contextAware && settings.personalLearning && learningAllowedHere() ? { sessionFrequency: session.snapshot() } : {}),
       ...(persistentLearning ? { learnedBoosts: learned } : {}),
       customWords: personalization.custom,
-    }, embedded);
+    });
   }
   function learn(value: string, event: WordEvent, alternative = false) {
     if (!enabled || !persistentLearning || !learningAllowedHere()) return;
@@ -114,7 +114,7 @@ else {
         && [...record.addedNodes, ...record.removedNodes].every(node => textareaMeasurements.has(node)))) return;
       if (!host?.isConnected || activeEditorElement() !== snapshot.editor || embedded && !frameScope(true)
         || records.some(record => snapshot.editor.contains(record.target) && record.type !== 'attributes')
-        || !sameEditorSnapshot(readEditorText(embedded), snapshot)) {
+        || !sameEditorSnapshot(readEditorText(), snapshot)) {
         clear();
         return;
       }

@@ -239,3 +239,7 @@ Chrome for Testing 158.0.8127.88 and Opera GX 139.0.6053.63 passed the isolated 
 ### Longer native textarea drafts, 2026-11-30, v0.10.20
 
 240 automated checks passed. Chrome and Opera GX both completed the last word of a scrolled draft of about 14,000 characters and restored all original text with Undo. The adapter check covers the 16,384-character ceiling and the field's own maxlength. Both full browser fixtures passed. The separate standard-input benchmark measured 73.7 ms p95 in Chrome and 105.7 ms in Opera GX.
+
+### Formatted editors in same-origin frames, 2026-11-30, v0.10.21
+
+240 automated checks passed. The isolated --same-origin-frames fixture verified native and formatted field completion, exact Undo, hidden-frame exclusion, no learning writes and cleanup on site pause. Chrome passed. Opera GX initially timed out on the native field and passed the full fixture on retry.

@@ -523,6 +523,24 @@ async function verifySameOriginFrames(browser, worker) {
   assert.equal(await tab.evaluate(`${field}.value`), 'thermodynamics');
   await press(tab, 'z', 'KeyZ', 90, undefined, 2);
   assert.equal(await tab.evaluate(`${field}.value`), 'therm');
+
+  const rich = `${child}.querySelector('[aria-label=Draft]')`;
+  await tab.evaluate(`(() => {
+    const editor = ${rich};
+    editor.scrollIntoView({ block: 'center' });
+    editor.focus();
+    const node = editor.querySelector('i').firstChild;
+    ${iframe}.contentWindow.getSelection().collapse(node, node.length);
+  })()`);
+  await press(tab, 'o', 'KeyO', 79, 'o');
+  await waitFor(() => tab.evaluate(childOverlay), 'same-origin formatted field completion');
+  assert.equal(await tab.evaluate(overlay), false);
+  const original = await tab.evaluate(rich + '.innerHTML');
+  assert.match(original, /<i>mo<\/i>/);
+  await press(tab, 'Tab', 'Tab', 9);
+  assert.equal(await tab.evaluate(rich + '.innerHTML'), original.replace('<i>mo</i>', '<i>modynamics</i>'));
+  await press(tab, 'z', 'KeyZ', 90, undefined, 2);
+  assert.equal(await tab.evaluate(rich + '.innerHTML'), original);
   assert.equal(await worker.evaluate('chrome.storage.local.get("personalization:v1").then(data => data["personalization:v1"])'), undefined);
 
   await tab.evaluate(`${iframe}.style.opacity = '0'; ${field}.value = ''; ${field}.focus()`);
@@ -561,7 +579,7 @@ async function verifySettingsTab(browser, worker) {
 const executable = process.argv[2];
 const liveWordCounter = process.argv[3] === '--wordcounter';
 const accessRequest = process.argv[3] === '--access-request';
-const plainFrames = process.argv[3] === '--plain-frames';
+const frameEditors = ['--plain-frames', '--same-origin-frames'].includes(process.argv[3]);
 const docsScreenReader = process.argv[3] === '--docs-screen-reader';
 const docsInsertion = process.argv[3] === '--docs-insertion';
 const docsContinuous = process.argv[3] === '--docs-continuous';
@@ -570,7 +588,7 @@ const docsPunctuation = process.argv[3] === '--docs-punctuation';
 const docsAuto = process.argv[3] === '--docs-auto' || docsAutoReload || docsPunctuation;
 const docsAdapter = process.argv[3] === '--docs-adapter' || docsContinuous || docsAuto;
 const docsProbe = process.argv[3] === '--docs-probe' || docsScreenReader || docsInsertion || docsAdapter;
-if (process.argv[3] && !liveWordCounter && !docsProbe && !accessRequest && !plainFrames) throw new Error('Unknown browser fixture mode.');
+if (process.argv[3] && !liveWordCounter && !docsProbe && !accessRequest && !frameEditors) throw new Error('Unknown browser fixture mode.');
 if (process.platform !== 'win32' || !executable) {
   throw new Error('Pass the path to a Chromium test browser executable on Windows.');
 }
@@ -589,7 +607,7 @@ try {
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
   const port = server.address().port;
   const wordCounter = 'https://wordcounter.net';
-  const cases = plainFrames ? [['plain-frames', origin, async (browser, worker, version) => {
+  const cases = frameEditors ? [['same-origin-frames', origin, async (browser, worker, version) => {
     await verifySameOriginFrames(browser, worker);
     console.log(version + ' passed same-origin frame completion, Undo, hidden-field exclusion and pause cleanup.');
   }]] : accessRequest ? [['access-request', null, async (browser, worker, version) => {
