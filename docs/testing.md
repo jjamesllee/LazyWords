@@ -231,3 +231,7 @@ Chrome for Testing 158.0.8127.88 and Opera GX 139.0.6053.63 passed the isolated 
 ### Default textarea line spacing, 2026-11-30, v0.10.18
 
 238 automated checks passed. Isolated Chrome and Opera GX passed completion and Undo in vertically scrolled textareas with fixed and browser-default line height. Both passed default-height soft-wrap and wrap-boundary suppression checks. Fixture p95 on the standard input benchmark was 120.6 ms in Chrome and 89.8 ms in Opera GX. Foreground performance remains open.
+
+### Suggestions beside existing rich text, 2026-11-30, v0.10.19
+
+239 automated checks passed. A controller check confirmed the flyout remains visible without inline ghost text before separately formatted continuation text. Chrome and Opera GX inserted the suffix into an italic list item before a bold sentence and restored exact markup with Undo. Both full fixtures passed. Standard-input fixture p95 was 72.0 ms in Chrome and 153.6 ms in Opera GX. Foreground performance remains open.

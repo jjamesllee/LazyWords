@@ -452,6 +452,19 @@ async function verifyEditorsAndLearning(browser, worker) {
   assert.equal(await writing.evaluate(structured + '.innerHTML'), originalMarkup.replace('<i>therm</i>', '<i>thermodynamics</i>'));
   await press(writing, 'z', 'KeyZ', 90, undefined, 2);
   assert.equal(await writing.evaluate(structured + '.innerHTML'), originalMarkup);
+  await writing.evaluate(`(() => {
+    const word = ${structured}.querySelector('i');
+    word.textContent = 'ther';
+    word.insertAdjacentHTML('afterend', '<b>. Next sentence</b>');
+    getSelection().collapse(word.firstChild, 4);
+  })()`);
+  await press(writing, 'm', 'KeyM', 77, 'm');
+  await waitFor(() => writing.evaluate(overlay), 'completion before separately formatted punctuation');
+  const originalSentence = await writing.evaluate(structured + '.innerHTML');
+  await press(writing, 'Tab', 'Tab', 9);
+  assert.equal(await writing.evaluate(structured + '.innerHTML'), originalSentence.replace('<i>therm</i>', '<i>thermodynamics</i>'));
+  await press(writing, 'z', 'KeyZ', 90, undefined, 2);
+  assert.equal(await writing.evaluate(structured + '.innerHTML'), originalSentence);
 
   await writing.evaluate(`document.querySelector('input[type=text]').style.webkitTextSecurity = 'disc'`);
   await typePrefix(writing);

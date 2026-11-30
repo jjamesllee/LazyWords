@@ -174,14 +174,18 @@ describe('website keyboard controller with a DOM', () => {
     expect(overlay()).toBeNull(); await type(input, 'therm'); expect(overlay()).toBeNull();
     authorized = false; await (globalThis as { __lazywordsStart?: () => void }).__lazywordsStart?.(); await type(input, 'therm'); expect(overlay()).toBeNull();
   });
-  it('accepts a cycled suffix at a formatted rich-text caret without mutating the DOM to render', async () => {
+  it.each(['', '<b>. Next sentence</b>'])('accepts a cycled rich-text suffix without mutating the DOM to render: %s', async right => {
     await setup();
-    const editor = document.createElement('div'); editor.contentEditable = 'true'; editor.setAttribute('contenteditable', 'true'); editor.tabIndex = 0; editor.innerHTML = '<b>ther</b><i>m</i>'; document.body.append(editor); editor.focus();
-    const range = document.createRange(); range.setStart(editor.lastChild!.firstChild!, 1); range.collapse(true);
+    const shadow = vi.spyOn(Element.prototype, 'attachShadow');
+    const editor = document.createElement('div'); editor.contentEditable = 'true'; editor.setAttribute('contenteditable', 'true'); editor.tabIndex = 0; editor.innerHTML = '<b>ther</b><i>m</i>' + right; document.body.append(editor); editor.focus();
+    const range = document.createRange(); range.setStart(editor.querySelector('i')!.firstChild!, 1); range.collapse(true);
     document.getSelection()!.removeAllRanges(); document.getSelection()!.addRange(range);
     Object.defineProperty(Range.prototype, 'getBoundingClientRect', { configurable: true, value: () => new DOMRect(100, 15, 0, 20) });
     editor.dispatchEvent(new InputEvent('input', { inputType: 'insertText', bubbles: true })); await vi.advanceTimersByTimeAsync(51);
-    expect(overlay()).not.toBeNull(); expect(editor.innerHTML).toBe('<b>ther</b><i>m</i>');
+    const contents = shadow.mock.results.at(-1)?.value as ShadowRoot;
+    expect(contents.querySelector('.lw-flyout')).not.toBeNull();
+    expect(Boolean(contents.querySelector('.lw-ghost'))).toBe(!right);
+    expect(editor.innerHTML).toBe('<b>ther</b><i>m</i>' + right);
     key(']', { altKey: true }); key('Tab'); expect(nativeInsert).toHaveBeenLastCalledWith('insertText', false, 'al');
   });
   it('discards an authorization response that resolves after Escape', async () => {

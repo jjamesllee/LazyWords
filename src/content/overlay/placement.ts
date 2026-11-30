@@ -42,7 +42,7 @@ export function placementFor(snapshot: EditorSnapshot, suffix: string): Placemen
   if (!context) return null;
   context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
   const next = snapshot.value[snapshot.caret];
-  const flyoutOnly = !snapshot.rich && next !== undefined && next !== '\n';
+  const flyoutOnly = next !== undefined && next !== '\n';
   const visibleSuffix = flyoutOnly ? '' : suffix;
   const width = context.measureText(visibleSuffix).width;
   let left: number, lineLeft: number, top: number;
