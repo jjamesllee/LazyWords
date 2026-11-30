@@ -35,6 +35,16 @@ it('uses an adjacent text boundary and rejects stale selections outside the edit
   expect(readDocsBoundary(document.createElement('div'), selection)).toBeNull();
 });
 
+it.each(['therm. Next sentence', 'therm, next words', 'therm!'])('allows terminal punctuation: %s', text => {
+  const { target, selection } = select(text, 5);
+  expect(readDocsBoundary(target, selection)?.after).toBe(text.slice(5, 7));
+});
+
+it.each(['therm.example', 'therm://example', 'therm,other'])('rejects punctuation inside an unbroken token: %s', text => {
+  const { target, selection } = select(text, 5);
+  expect(readDocsBoundary(target, selection)).toBeNull();
+});
+
 it('caps each read and skips non-collapsed selections', () => {
   const { target, selection, anchor } = select('x'.repeat(200) + ' therm right', 206);
   const read = vi.spyOn(anchor, 'substringData');

@@ -114,8 +114,9 @@ async function press(tab, key, code, windowsVirtualKeyCode, text, modifiers = 0)
 
 async function typeText(tab, prefix) {
   for (const letter of prefix) {
-    const code = letter === ' ' ? 'Space' : 'Key' + letter.toUpperCase();
-    await press(tab, letter, code, letter.toUpperCase().charCodeAt(0), letter);
+    const code = letter === ' ' ? 'Space' : letter === '.' ? 'Period' : 'Key' + letter.toUpperCase();
+    const virtualKey = letter === '.' ? 190 : letter.toUpperCase().charCodeAt(0);
+    await press(tab, letter, code, virtualKey, letter);
   }
 }
 
@@ -469,7 +470,8 @@ const docsScreenReader = process.argv[3] === '--docs-screen-reader';
 const docsInsertion = process.argv[3] === '--docs-insertion';
 const docsContinuous = process.argv[3] === '--docs-continuous';
 const docsAutoReload = process.argv[3] === '--docs-auto-reload';
-const docsAuto = process.argv[3] === '--docs-auto' || docsAutoReload;
+const docsPunctuation = process.argv[3] === '--docs-punctuation';
+const docsAuto = process.argv[3] === '--docs-auto' || docsAutoReload || docsPunctuation;
 const docsAdapter = process.argv[3] === '--docs-adapter' || docsContinuous || docsAuto;
 const docsProbe = process.argv[3] === '--docs-probe' || docsScreenReader || docsInsertion || docsAdapter;
 if (process.argv[3] && !liveWordCounter && !docsProbe && !accessRequest) throw new Error('Unknown browser fixture mode.');
@@ -688,23 +690,25 @@ try {
             await waitFor(() => boundary('thermodynamics', ''), 'exact Docs suffix at the end of a draft');
             await press(tab, 'z', 'KeyZ', 90, undefined, 2);
             await waitFor(() => boundary('therm', ''), 'exact Docs Undo at the end of a draft');
-            await typeText(tab, ' th right');
+            const trailing = docsPunctuation ? '. right' : ' right';
+            await typeText(tab, ' th' + trailing);
             await press(tab, 'ArrowLeft', 'ArrowLeft', 37, undefined, 2);
             await press(tab, 'ArrowLeft', 'ArrowLeft', 37);
-            await waitFor(() => boundary('th', ' right'), 'scratch boundary before following text');
+            if (docsPunctuation) await press(tab, 'ArrowLeft', 'ArrowLeft', 37);
+            await waitFor(() => boundary('th', trailing), 'scratch boundary before following text');
             await typeText(tab, 'erm');
             await waitFor(() => tab.evaluate(overlay), 'automatic Docs suggestion without activation key');
-            assert.equal(await boundary('therm', ' right'), true);
+            assert.equal(await boundary('therm', trailing), true);
           await capture('auto-prefix', await tab.evaluate(readCaretMetadata));
             await press(tab, 'Tab', 'Tab', 9);
-            await waitFor(() => boundary('thermodynamics', ' right'), 'exact Docs suffix with right-hand text preserved');
+            await waitFor(() => boundary('thermodynamics', trailing), 'exact Docs suffix with right-hand text preserved');
           await capture('auto-accepted', await tab.evaluate(readCaretMetadata));
             await press(tab, 'z', 'KeyZ', 90, undefined, 2);
-            await waitFor(() => boundary('therm', ' right'), 'exact Docs Undo with right-hand text preserved');
+            await waitFor(() => boundary('therm', trailing), 'exact Docs Undo with right-hand text preserved');
           await capture('auto-undone', await tab.evaluate(readCaretMetadata));
             await press(tab, 'ArrowLeft', 'ArrowLeft', 37);
             await typeText(tab, 'm');
-            await waitFor(() => boundary('therm', 'm right'), 'scratch mid-word caret');
+            await waitFor(() => boundary('therm', 'm' + trailing), 'scratch mid-word caret');
             await delay(150);
             assert.equal(await tab.evaluate(overlay), false, 'A non-boundary inside an existing word must not show suggestions.');
             console.log(version + ' passed automatic Docs suggestions, exact insertion, right-hand text preservation and Undo.');

@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Product | LazyWords (formerly IntelliType in the initial outline) |
-| Document revision | 0.73 |
-| Last updated | 2026-11-29 |
-| Status | v0.10.13 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
+| Document revision | 0.74 |
+| Last updated | 2026-11-30 |
+| Status | v0.10.14 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
 | Target | Chrome and Opera/Opera GX desktop, Manifest V3 |
 | Source | Original user-provided extension outline |
 
@@ -438,6 +438,7 @@ When publishing is authorized, archive the preceding verified build in a separat
 
 | Revision | Date | Summary |
 |---|---|---|
+| 0.74 | 2026-11-30 | Verified automatic Docs completion before sentence punctuation in Chrome and Opera GX. Only whitespace or the end of the accessible text may follow that punctuation. |
 | 0.73 | 2026-11-29 | Added automatic Google Docs suggestions when the Braille text caret is available. Installed Chrome and Opera GX passed end-of-draft and interior suffix insertion, right-hand preservation, mid-word suppression and native Undo. |
 | 0.72 | 2026-11-29 | Kept the Google Docs preview active between consecutive words and added in-word Backspace plus observed caret movement checks. Verified exact rendered text and native Undo in Chrome and Opera GX on the scratch document. |
 | 0.71 | 2026-11-29 | Added an opt-in dedicated Google Docs preview for end-of-document suggestions. Tested exact text, bold formatting and native Undo on the shared scratch document. Normal-position editing and full Docs production acceptance remain open. |

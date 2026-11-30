@@ -36,7 +36,13 @@ export function readDocsBoundary(target: HTMLElement, selection: Selection | nul
     if (previous === null || previous && !/\s/u.test(previous)) return null;
     leftBoundary = previous;
   }
-  const after = offset < anchor.length ? anchor.substringData(offset, 1) : adjacentCharacter(target, anchor, true);
-  if (after === null || after && !/\s/u.test(after)) return null;
+  let after = offset < anchor.length ? anchor.substringData(offset, 1) : adjacentCharacter(target, anchor, true);
+  if (after === null) return null;
+  if (after && !/\s/u.test(after)) {
+    if (offset === anchor.length || !/^[.,!?;:]$/.test(after)) return null;
+    const next = offset + 1 < anchor.length ? anchor.substringData(offset + 1, 1) : adjacentCharacter(target, anchor, true);
+    if (next === null || next && !/\s/u.test(next)) return null;
+    after += next;
+  }
   return { ...position, before: leftBoundary + prefix, after };
 }
