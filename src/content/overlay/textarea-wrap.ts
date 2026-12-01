@@ -5,10 +5,11 @@ export function measureWrappedLine(
   field: HTMLTextAreaElement, style: CSSStyleDeclaration, value: string, offset: number, suffix: string,
   prefixLength: number, width: number, lineHeight: number, font: string,
 ) {
-  // Keep the initial contract to predictable LTR wrapping and measurable line spacing.
+  // Keep the mirror to Latin text and common punctuation so visual offsets remain ordered.
   if (field.wrap === 'off' || style.whiteSpace !== 'pre-wrap' || style.wordBreak !== 'normal'
     || !['normal', 'break-word'].includes(style.overflowWrap)
-    || !/^[\x20-\x7e\n]+$/.test(value + suffix) || !prefixLength || width <= 0) return null;
+    || !/^[\x20-\x7e\n\u00a0\u0300-\u036f\u2010-\u2015\u2018-\u201f\u2026\p{Script=Latin}]+$/u.test(value + suffix)
+    || !prefixLength || width <= 0) return null;
 
   const host = document.createElement('span');
   textareaMeasurements.add(host);

@@ -243,3 +243,7 @@ Chrome for Testing 158.0.8127.88 and Opera GX 139.0.6053.63 passed the isolated 
 ### Formatted editors in same-origin frames, 2026-11-30, v0.10.21
 
 240 automated checks passed. The isolated --same-origin-frames fixture verified native and formatted field completion, exact Undo, hidden-frame exclusion, no learning writes and cleanup on site pause. Chrome passed. Opera GX initially timed out on the native field and passed the full fixture on retry.
+
+### Accented wrapped textareas, 2026-11-30, v0.10.22
+
+All 240 checks passed. Isolated Chrome and Opera GX completed and undid edits in a wrapped draft containing café, including before an existing paragraph. The mixed-direction fixture suppressed suggestions. Both full browser fixtures passed. Standard-input timing p95 was 70.4 ms in Chrome and 72.4 ms in Opera GX.

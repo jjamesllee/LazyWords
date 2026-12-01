@@ -341,7 +341,7 @@ async function verifyEditorsAndLearning(browser, worker) {
     assert.equal(await writing.evaluate(textArea + '.value'), text + 'm');
   }
 
-  const wrappedText = 'sample sample sample sample ther';
+  const wrappedText = 'café sample sample sample ther';
   await writing.evaluate(`(() => {
     const field = ${textArea};
     field.style.width = '230px';
@@ -382,6 +382,16 @@ async function verifyEditorsAndLearning(browser, worker) {
   assert.equal(await writing.evaluate(textArea + '.value'), wrappedText + 'modynamics' + following);
   await press(writing, 'z', 'KeyZ', 90, undefined, 2);
   assert.equal(await writing.evaluate(textArea + '.value'), wrappedText + 'm' + following);
+
+  await writing.evaluate(`(() => {
+    const field = ${textArea};
+    field.value = 'sample sample sample שלום sample ther';
+    field.setSelectionRange(field.value.length, field.value.length);
+    field.scrollTop = 0;
+  })()`);
+  await press(writing, 'm', 'KeyM', 77, 'm');
+  await delay(180);
+  assert.equal(await writing.evaluate(overlay), false, 'Mixed-direction text is outside the wrapped mirror contract.');
 
   await writing.evaluate(`(() => {
     const field = document.querySelector('input[type=text]');
