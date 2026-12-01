@@ -873,11 +873,42 @@ try {
             await capture('undone', prefix);
             assert.ok(!same(accepted, prefix));
             console.log(version + ' passed the installed Docs preview flyout, Tab acceptance and native Undo.');
+            const docsSite = 'site:v1:https://docs.google.com';
+            const preview = 'docs-preview:v1:enabled';
+            const registrationCount = () => worker.evaluate('chrome.scripting.getRegisteredContentScripts().then(entries => entries.length)');
+            const typeCandidate = async () => {
+              await press(tab, 'End', 'End', 35, undefined, 2);
+              const before = await tab.evaluate(readCaretMetadata);
+              assert.ok(before.selectedTab6 && before.inputFrameFocused && before.overlayCaretVisible);
+              await typeText(tab, ' therm');
+              await waitFor(async () => {
+                const after = await tab.evaluate(readCaretMetadata);
+                return after.selectedTab6 && after.inputFrameFocused && after.overlayCaretVisible && !same(after, before);
+              }, 'trusted typing in the scratch editor');
+            };
+            await typeCandidate();
+            await waitFor(() => tab.evaluate(overlay), 'live Docs suggestion before pause');
+            await setStorage(worker, { [docsSite]: { enabled: true, paused: true } });
+            await waitFor(async () => await registrationCount() === 0 && !await tab.evaluate(overlay), 'Docs pause clears a visible suggestion');
+            await typeCandidate();
+            await delay(250);
+            assert.equal(await tab.evaluate(overlay), false, 'Typing while paused must not show suggestions.');
+            await setStorage(worker, { [docsSite]: { enabled: true, paused: false } });
+            await waitFor(async () => await registrationCount() === 1, 'Docs registration after resume');
+            await delay(600);
+            await typeCandidate();
+            await waitFor(() => tab.evaluate(overlay), 'live Docs suggestion after resume');
+            await setStorage(worker, { [preview]: false });
+            await waitFor(async () => await registrationCount() === 0 && !await tab.evaluate(overlay), 'Docs opt-out clears a visible suggestion');
+            await typeCandidate();
+            await delay(250);
+            assert.equal(await tab.evaluate(overlay), false, 'Typing after opting out must not show suggestions.');
+            console.log(version + ' passed live Docs pause, resume and preview opt-out.');
           }
         }
       } finally {
         if (docsAuto) await press(tab, 'End', 'End', 35, undefined, 2);
-        for (let count = 0; count < (docsContinuous || docsAuto ? 12 : 7); count++) {
+        for (let count = 0; count < 16; count++) {
           const state = await tab.evaluate(readCaretMetadata);
           if (!state.selectedTab6 || !state.inputFrameFocused || same(state, initial)) break;
           await press(tab, 'z', 'KeyZ', 90, undefined, 2);

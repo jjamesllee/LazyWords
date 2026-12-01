@@ -247,3 +247,9 @@ Chrome for Testing 158.0.8127.88 and Opera GX 139.0.6053.63 passed the isolated 
 ### Accented wrapped textareas, 2026-11-30, v0.10.22
 
 All 240 checks passed. Isolated Chrome and Opera GX completed and undid edits in a wrapped draft containing café, including before an existing paragraph. The mixed-direction fixture suppressed suggestions. Both full browser fixtures passed. Standard-input timing p95 was 70.4 ms in Chrome and 72.4 ms in Opera GX.
+
+### Live Google Docs controls, 2026-11-30, v0.10.23
+
+Chrome and Opera GX passed the installed --docs-adapter scratch test for a visible suggestion, native Undo, pause, resume, and preview opt-out. Typing continued during both disabled states. All scratch edits were undone. The test used a fixture-only host grant. Recent automatic-path attempts could not obtain the Braille text caret and stopped before editing.
+
+All 240 automated checks passed. An independent ZIP reader checked all 22 entries and compared bytes with dist. A second packaging run produced the same SHA-256. The npm registry audit reported zero known vulnerabilities.

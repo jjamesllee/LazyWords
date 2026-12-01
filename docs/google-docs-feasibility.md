@@ -2,7 +2,7 @@
 
 Assessment date: 2026-11-24. Development build: 0.0.8. This is an engineering assessment, not a support claim.
 
-Current checkpoint: v0.10.13 adds automatic completion through the active caret exposed by Google Docs Braille support. See the installed-browser evidence below for the current scope.
+Current checkpoint: v0.10.23 verifies pause, resume and preview opt-out in the live end-of-document path. The automatic path introduced in v0.10.13 still depends on an accessible text caret.
 
 ## Finding and product impact
 
@@ -68,6 +68,10 @@ In the signed-out disposable Chrome profile, reloading Docs turned off the acces
 
 ## Implemented development boundary
 
+On 2026-11-30, live Tab 6 checks in Chrome for Testing and Opera GX showed that pausing an active end-of-document preview clears the current suggestion and unregisters the script. Resuming restores suggestions. Turning off the preview clears a visible suggestion again. Normal typing continued during both disabled states, and the scratch edits were undone before closing the isolated profiles.
+
+Separate automatic-path attempts in the same browsers did not expose a usable Braille text caret in fresh signed-out profiles and stopped before editing. Earlier successful automatic edits remain evidence for the supported configuration. Reproducing that configuration reliably is an open release check.
+
 - One shared origin-only compatibility policy feeds popup/options, authorization and background registration. Consent and capability are displayed separately, so an old grant is never presented as working editor support.
 - The dedicated preview button requests exact HTTPS Google Docs access. Generic, automatic, and batch site authorization continue to exclude Docs.
 - Existing legacy grants do not activate the preview. The separately saved opt-in and browser permission are both required at runtime.
@@ -78,14 +82,14 @@ In the signed-out disposable Chrome profile, reloading Docs turned off the acces
 
 | ID | Required evidence | Current status |
 |---|---|---|
-| GD-01 | Permitted editor/accessibility interface and browser-specific constraints documented | Official route review recorded; compliant client interface unvalidated |
-| GD-02 | Bounded active prefix/context after consent; no collection from unrelated fields/frames | Blocked; no Docs text-processing implementation |
-| GD-03 | Editor/selection identity and reliable pixel caret geometry | Unverified |
+| GD-01 | Permitted editor/accessibility interface and browser-specific constraints documented | Development preview uses the Docs accessibility input with observed browser behavior. Fresh signed-out profile repeatability is open. |
+| GD-02 | Bounded active prefix/context after consent; no collection from unrelated fields/frames | Earlier live tests verified bounded active text with both accessibility settings enabled. Broader context and current signed-out reliability remain open. |
+| GD-03 | Editor/selection identity and reliable pixel caret geometry | Verified at the end of a draft and at selected interior caret positions. Wider geometry matrix remains open. |
 | GD-04 | Correct alignment across scroll, zoom, multipage layout and font/style changes | Unverified |
-| GD-05 | Only the accepted suffix is inserted; formatting retained; Ctrl+Z restores prefix | Unverified |
+| GD-05 | Only the accepted suffix is inserted; formatting retained; Ctrl+Z restores prefix | Previously verified for a bold prefix at the draft end and for ordinary interior text with trailing punctuation. Other styles and split formatting remain open. |
 | GD-06 | IME, selection, navigation, rapid input and stale responses preserve native behavior | Unverified |
-| GD-07 | Pause, revocation, restart, sensitive-field and no-typed-network-data checks | Denial boundary tested; actual permitted Docs adapter unverified |
-| GD-08 | Editable dummy documents pass all gates in recorded Chrome and Opera versions | Not performed |
+| GD-07 | Pause, revocation, restart, sensitive-field and no-typed-network-data checks | Pause, resume and preview opt-out passed live in both target browsers with a fixture-only host grant. Browser permission revocation, signed-in restart and network checks remain open. |
+| GD-08 | Editable dummy documents pass all gates in recorded Chrome and Opera versions | Both browsers passed scoped scratch checks. Full acceptance remains open. |
 
 For future validation, use a disposable document containing only sample text such as `The ambient temp`, formatted variants, multiple paragraphs and dummy technical words. Confirm eligibility, then observe the prefix without logging raw text, align a suffix, accept it once, undo it and repeat the full gate. Public read-only previews and local DOM fixtures cannot substitute for an editable-document test. Do not experiment in personal lab reports or other real writing.
 
