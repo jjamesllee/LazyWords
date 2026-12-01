@@ -273,3 +273,28 @@ The live WordCounter fixture now checks completion before an existing period and
 ### Writebox completion, 2026-12-01, v0.10.28
 
 The live --writebox fixture reproduced the missing suggestion and exposed grouped Undo on the first insertion attempt. Chrome and Opera GX passed the exact tem reproduction in Text and Visual modes with a site-specific 650 ms delay. Tab accepted the suffix and one Undo restored tem. Disposable profiles used a fixture-only exact host grant.
+
+### Offline next-word practice, 2026-12-01, v0.10.29
+
+The Settings practice preview predicts a whole word after a space. It displays tentative rankings separately from suggestions that passed calibration, and is loaded with the Predictions panel. It adds no model bytes to the website content script. The browser fixture confirmed the model predicts `of` after `there are a lot ` in Chrome and Opera GX before typing any part of `of`. Optional personal practice learned a phrase after six explicitly recorded examples and cleared that behavior when turned off. The browser check found no personalization record in extension storage.
+
+The experiment uses deduplicated English clauses from the existing Tatoeba CC0 archive. A deterministic hash assigns entire clauses to training, calibration, or test. The test has 45,822 word positions and includes short words, contractions, and words outside each model's candidates. The technical check uses 180 independent NASA lesson cases previously sampled for prefix completion, so it favors longer words and is a separate diagnostic.
+
+| Model | Everyday first choice | Everyday top three |
+|---|---:|---:|
+| Frequency only | 2,388 / 45,822 (5.2%) | 5,030 / 45,822 (11.0%) |
+| Bigram backoff | 5,014 / 45,822 (10.9%) | 8,560 / 45,822 (18.7%) |
+| Interpolated trigram | 5,582 / 45,822 (12.2%) | 9,116 / 45,822 (19.9%) |
+| Trigram with sparse distributional vector neighbors | 5,574 / 45,822 (12.2%) | 9,115 / 45,822 (19.9%) |
+| Small trained neural classifier with positional embeddings and 512 output words | 3,573 / 45,822 (7.8%) | 6,703 / 45,822 (14.6%) |
+
+Three exact two-word contexts qualified on calibration using at least eight observations and a smoothed precision threshold of 80%. On the untouched test the gate offered 32 guesses, of which 25 were right. That is 78.1% precision at 0.07% coverage, with a small number of offers. The trigram returned the correct first choice on 3 of 180 technical examples and the correct word in its top three on 5. The gate offered none. The vector and neural experiments did not beat the trigram on this corpus and are excluded from the browser model.
+
+The 152 KB model stores aggregate counts, with truncated follower lists retaining their original denominators. Python trigram evaluation averaged about 18 microseconds per word position on this machine. The neural probe used about 297 KB of float32 parameters and averaged about 21 microseconds per lookup in batches. These timings exclude browser loading, rendering and user input. No generalization or accuracy result is claimed for personal adaptation beyond the repeated-example test. Website rollout remains open.
+
+Reproduce with `python scripts/build-next-word.py corpus/sources/tatoeba-cc0.tar.bz2`. Add `--neural` with NumPy installed to reproduce the neural probe.
+
+- N-gram smoothing and interpolation. [Chen and Goodman](https://aclanthology.org/P96-1041/)
+- Distributional word representations. The vector experiment here uses sparse count-based vectors. [Mikolov et al.](https://arxiv.org/abs/1301.3781)
+- On-device neural language modeling and latency tradeoffs. [Yu et al.](https://aclanthology.org/C18-2028/)
+- Decentralized keyboard learning approaches. LazyWords practice adaptation runs entirely locally. [Hard et al.](https://arxiv.org/abs/1811.03604)

@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import { completedContext, isQualifiedNextWord, NextWordPracticeLearning, rankNextWords } from '../../src/prediction/next-word';
+
+describe('next-word practice', () => {
+  it('ranks a full word before the user types a letter', () => {
+    const context = completedContext('There are a lot ', 2);
+    expect(context).toEqual(['a', 'lot']);
+    const choices = rankNextWords(context);
+    expect(choices[0]?.word).toBe('of');
+    expect(isQualifiedNextWord(context, 'of')).toBe(true);
+    expect(isQualifiedNextWord(['the', 'report'], rankNextWords(['the', 'report'])[0]!.word)).toBe(false);
+    expect(completedContext('There are a lot o', 2)).toEqual([]);
+  });
+
+  it('does not join words across lines or sentence ends', () => {
+    expect(completedContext('report. It’s a lot ', 3)).toEqual(["it's", 'a', 'lot']);
+    expect(completedContext('long draft\nlot ', 2)).toEqual(['lot']);
+    expect(rankNextWords(['a', '__proto__'])).toEqual([]);
+  });
+
+  it('requires consistent repeated feedback, reacts to disagreement, and can be cleared', () => {
+    const session = new NextWordPracticeLearning();
+    const context = ['draft', 'review'];
+    for (let i = 0; i < 5; i++) session.observe(context, 'tomorrow');
+    expect(session.predict(context)).toBeUndefined();
+    session.observe(context, 'tomorrow');
+    expect(session.predict(context)).toBe('tomorrow');
+    session.observe(context, 'today');
+    expect(session.predict(context)).toBeUndefined();
+    session.clear();
+    expect(session.predict(context)).toBeUndefined();
+  });
+});

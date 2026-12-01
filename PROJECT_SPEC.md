@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Product | LazyWords (formerly IntelliType in the initial outline) |
-| Document revision | 0.88 |
+| Document revision | 0.89 |
 | Last updated | 2026-12-01 |
-| Status | v0.10.28 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
+| Status | v0.10.29 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
 | Target | Chrome and Opera/Opera GX desktop, Manifest V3 |
 | Source | Original user-provided extension outline |
 
@@ -131,7 +131,7 @@ Show master enable, enable current site, autocomplete, autocorrection, contextua
 | Insert trailing space | Disabled |
 | Site permissions | None granted by default |
 
-Master and feature toggles must propagate to active authorized tabs. Validate settings ranges, avoid conflicting shortcuts, and define fallback defaults for corrupt or older settings. Additional languages and multiword prediction are future work. The user wants a future typing experience comparable in relevance and responsiveness to Apple predictive suggestions. Evaluate word completion, next-word suggestions and personalization on independent examples before making quality claims. Next-word suggestions remain a separate future feature.
+Master and feature toggles must propagate to active authorized tabs. Validate settings ranges, avoid conflicting shortcuts, and define fallback defaults for corrupt or older settings. Additional languages and multiword prediction are future work. The user wants a future typing experience comparable in relevance and responsiveness to Apple predictive suggestions. Evaluate word completion, next-word suggestions and personalization on independent examples before making quality claims. Whole next-word prediction is under evaluation in the offline Settings practice preview, ahead of production release by user direction.
 
 ## 5. Engineering stack and repository organization
 
@@ -438,6 +438,7 @@ When publishing is authorized, archive the preceding verified build in a separat
 
 | Revision | Date | Summary |
 |---|---|---|
+| 0.89 | 2026-12-01 | Added an offline next-word experiment with independent evaluation and explicit in-memory learning in Settings practice. Website deployment remains gated on accuracy and coverage. |
 | 0.88 | 2026-12-01 | Verified Writebox Text and Visual completion and exact Undo in Chrome and Opera GX. Writebox delays suggestions to separate ProseMirror Undo groups. |
 | 0.87 | 2026-11-30 | Verified current live WordCounter interior completion and Undo in Chrome. Opera GX WordCounter repeatability and Chrome Google Docs reload remain open. |
 | 0.86 | 2026-11-30 | Verified automatic Docs completion again in fresh Chrome and Opera GX after explicit accessibility setup. The scratch preflight immediately undoes one dummy character when an empty caret exposes no text anchor. |
@@ -545,9 +546,9 @@ The global preference model adjusts scores independently of context awareness. O
 
 ### Post-launch personalization research
 
-After all planned release phases are complete and the production version has launched, evaluate continuous personalization for everyday and technical writing. Use the shipped adaptive global preferences as the baseline. Test whether one or two preceding words can help the engine learn when a person prefers a specific completion. Keep the existing offline ranker as the fallback when personal evidence is sparse. Evaluate WordNet or compact word embeddings only if they add measurable benefit over these simpler approaches.
+Evaluate session-only next-word learning in the development practice preview. Production-wide continuous personalization remains a separate rollout after the editor release gates. Use the shipped adaptive global preferences as the baseline. Test whether one or two preceding words can help the engine learn when a person prefers a specific completion. Keep the existing offline ranker as the fallback when personal evidence is sparse. Evaluate WordNet or compact word embeddings only if they add measurable benefit over these simpler approaches.
 
-Keep the work offline. Any persistent personal context counts require a separate opt-in, bounded storage and a clear control. Preserve the restriction against retaining sentences or ordered typing histories. Before adoption, compare first-choice and top-three matches on held-out everyday and technical examples, check adaptation when preferences change, and measure typing latency in the browser. This work is queued after launch. Phase 10 optimization and compatibility follows the development settings milestone.
+Keep the work offline. Any persistent personal context counts require a separate opt-in, bounded storage and a clear control. Preserve the restriction against retaining sentences or ordered typing histories. Before adoption, compare first-choice and top-three matches on held-out everyday and technical examples, check adaptation when preferences change, and measure typing latency in the browser. The user moved next-word research and a local practice preview ahead of launch on 2026-12-01. Website rollout and any persistent contextual learning require separate evidence and an explicit opt-in. Phase 10 optimization and compatibility follows the development settings milestone.
 
 ### Learning coverage and exclusions (v0.0.45)
 

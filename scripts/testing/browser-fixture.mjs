@@ -639,12 +639,39 @@ async function verifySettingsTab(browser, worker) {
     assert.equal(settings.length, 1);
     assert.equal((await browser.send('Browser.getWindowForTarget', { targetId: settings[0].targetId })).windowId, windowId);
   }
+  const optionsTarget = (await targets()).find(target => target.url === urls[1]);
+  const options = await attach(browser, optionsTarget.targetId);
+  await options.send('Page.bringToFront');
+  await waitFor(() => options.evaluate('Boolean(document.getElementById("settings-tab-predictions"))'), 'Predictions tab');
+  await options.evaluate('document.getElementById("settings-tab-predictions").click()');
+  const input = 'document.getElementById("next-word-practice")';
+  await waitFor(() => options.evaluate(`Boolean(${input})`), 'next-word practice panel');
+  const panel = `${input}.closest('details')`;
+  await options.evaluate(`${panel}.open = true; ${input}.focus()`);
+  const replace = async text => {
+    await options.evaluate(`${input}.focus(); ${input}.select()`);
+    await press(options, 'Backspace', 'Backspace', 8);
+    await options.send('Input.insertText', { text });
+  };
+  await replace('there are a lot ');
+  await waitFor(() => options.evaluate(`${panel}.querySelector('[role=status]').textContent.includes('Corpus suggestion of')`), 'next word before typing any of its letters');
+  await options.evaluate(`${panel}.querySelector('input[type=checkbox]').click()`);
+  for (let index = 0; index < 6; index++) {
+    await replace('draft review tomorrow ');
+    await options.evaluate(`${panel}.querySelector('button').click()`);
+  }
+  await replace('draft review ');
+  await waitFor(() => options.evaluate(`${panel}.querySelector('[role=status]').textContent.includes('Practice suggestion tomorrow')`), 'practice session learned the repeated example');
+  await options.evaluate(`${panel}.querySelector('input[type=checkbox]').click()`);
+  assert.equal(await options.evaluate(`${panel}.querySelector('[role=status]').textContent.includes('Practice suggestion')`), false);
+  assert.equal(await worker.evaluate('chrome.storage.local.get("personalization:v1").then(data => data["personalization:v1"])'), undefined);
 }
 
 const executable = process.argv[2];
 const liveWordCounter = process.argv[3] === '--wordcounter';
 const liveRichText = process.argv[3] === '--rich-sandbox';
 const liveWritebox = process.argv[3] === '--writebox';
+const nextWordPreview = process.argv[3] === '--next-word';
 const accessRequest = process.argv[3] === '--access-request';
 const frameEditors = ['--plain-frames', '--same-origin-frames'].includes(process.argv[3]);
 const docsScreenReader = process.argv[3] === '--docs-screen-reader';
@@ -655,7 +682,7 @@ const docsPunctuation = process.argv[3] === '--docs-punctuation';
 const docsAuto = process.argv[3] === '--docs-auto' || docsAutoReload || docsPunctuation;
 const docsAdapter = process.argv[3] === '--docs-adapter' || docsContinuous || docsAuto;
 const docsProbe = process.argv[3] === '--docs-probe' || docsScreenReader || docsInsertion || docsAdapter;
-if (process.argv[3] && !liveWordCounter && !liveRichText && !liveWritebox && !docsProbe && !accessRequest && !frameEditors) throw new Error('Unknown browser fixture mode.');
+if (process.argv[3] && !liveWordCounter && !liveRichText && !liveWritebox && !nextWordPreview && !docsProbe && !accessRequest && !frameEditors) throw new Error('Unknown browser fixture mode.');
 if (process.platform !== 'win32' || !executable) {
   throw new Error('Pass the path to a Chromium test browser executable on Windows.');
 }
@@ -676,7 +703,10 @@ try {
   const wordCounter = 'https://wordcounter.net';
   const richSandbox = 'https://edg2s.github.io';
   const writebox = 'https://write-box.appspot.com';
-  const cases = liveWritebox ? [['writebox', writebox, async (browser, worker, version) => {
+  const cases = nextWordPreview ? [['next-word', null, async (browser, worker, version) => {
+    await verifySettingsTab(browser, worker);
+    console.log(version + ' passed offline next-word practice and session-only learning.');
+  }]] : liveWritebox ? [['writebox', writebox, async (browser, worker, version) => {
     await setStorage(worker, { ['site:v1:' + writebox]: { enabled: true } });
     await waitFor(async () => (await worker.evaluate('chrome.scripting.getRegisteredContentScripts()')).length === 1, 'Writebox registration');
     const tab = await openTarget(browser, writebox);

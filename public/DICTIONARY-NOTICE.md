@@ -31,3 +31,5 @@ src/prediction/kaikki-technical.json is adapted from English Wiktionary by its c
 ## Everyday context data
 
 Aggregate word-pair and word-triple counts are generated from the English subset of the Tatoeba CC0 export, https://tatoeba.org/en/downloads . The original sentences are excluded from the extension. Source hash and deterministic split counts are in corpus/tatoeba-context-counts.json.
+
+The offline next-word practice preview also uses bounded aggregates from that CC0 export. It trains a separate model on a deterministic split and includes no original sentences or personal writing.
