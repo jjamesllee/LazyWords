@@ -10,6 +10,8 @@ import sys
 import tarfile
 from time import perf_counter
 
+from nasa_lessons import PAGES, TRAINING, lesson
+
 ROOT = Path(__file__).resolve().parents[1]
 TOKEN = re.compile(r"[a-z]+(?:'[a-z]+)*")
 MAX_CANDIDATES = 8
@@ -94,7 +96,7 @@ def nearest_contexts(rows):
     return result
 
 
-def rank(model, context, order=3, neighbors=None):
+def rank(model, context, order=3, neighbors=None, domain=None):
     scores = distribution(model["unigrams"])
     previous = context[-1]
     if neighbors and previous in neighbors:
@@ -103,19 +105,26 @@ def rank(model, context, order=3, neighbors=None):
         scores = interpolate(scores, model["bigrams"].get(previous), 48)
     if order >= 3 and len(context) >= 2:
         scores = interpolate(scores, model["trigrams"].get(" ".join(context[-2:])), 20)
+    if order >= 4 and len(context) >= 3:
+        scores = interpolate(scores, model["fourgrams"].get(" ".join(context[-3:])), 10)
+    if domain:
+        scores = interpolate(scores, domain[0].get(previous), 24)
+        if len(context) >= 2:
+            scores = interpolate(scores, domain[1].get(" ".join(context[-2:])), 8)
     return sorted(scores.items(), key=lambda item: (-item[1], item[0]))[:3]
 
 
-def evaluate(model, sample, order=3, neighbors=None, gated=False):
+def evaluate(model, sample, order=3, neighbors=None, gated=False, domain=None):
     top_one = top_three = offered = correct_offers = 0
     started = perf_counter()
     for context, expected in sample:
-        guesses = rank(model, context, order, neighbors)
+        guesses = rank(model, context, order, neighbors, domain)
         correct = guesses[0][0] == expected
         top_one += correct
         top_three += any(word == expected for word, _ in guesses)
-        context_key = " ".join(context[-2:])
-        if not gated or model["qualified"].get(context_key) == guesses[0][0]:
+        context_key = " ".join(context[-(order - 1):])
+        qualified = model["qualified"].get(context_key) or model["qualified"].get(" ".join(context[-2:]))
+        if not gated or qualified == guesses[0][0]:
             offered += 1
             correct_offers += correct
     return {
@@ -204,14 +213,58 @@ def neural_probe(training, calibration, test):
     }
 
 
-def main(archive, probe_neural=False):
+def qualified_contexts(model, calibration, order, table):
+    support, hits = Counter(), Counter()
+    for context, expected in calibration:
+        context_key = " ".join(context[-(order - 1):])
+        if context_key in table:
+            support[context_key] += 1
+            hits[context_key] += rank(model, context, order)[0][0] == expected
+    # Pool small samples toward an even prior. Only keep exact contexts with repeated evidence.
+    return {
+        context: rank(model, context.split(" "), order)[0][0]
+        for context, total in sorted(support.items())
+        if total >= 8 and (hits[context] + 1) / (total + 2) >= 0.80
+    }
+
+
+def technical_probe(model):
+    def clauses(pages):
+        return {
+            tuple(tokens(clause))
+            for slug in pages for paragraph in lesson(slug)[0]
+            for clause in re.split(r"[.!?;]", paragraph)
+        }
+
+    training = clauses(TRAINING)
+    test = [
+        (words[max(0, index - 2):index], word)
+        for words in sorted(clauses(PAGES) - training)
+        for index, word in enumerate(words[1:], 1)
+    ]
+    bigrams, trigrams = defaultdict(Counter), defaultdict(Counter)
+    for words in sorted(training):
+        for previous, word in pairwise(words):
+            bigrams[previous][word] += 1
+        for first, second, word in zip(words, words[1:], words[2:]):
+            trigrams[first + " " + second][word] += 1
+    overlay = compact(bigrams, 600, 2), compact(trigrams, 1000, 2)
+    return {
+        "technicalFullFrequency": evaluate(model, test, 1),
+        "technicalFullTrigram": evaluate(model, test, gated=True),
+        "technicalFullDomain": evaluate(model, test, gated=True, domain=overlay),
+    }
+
+
+def main(archive, probe_neural=False, probe_technical=False):
     unigram = Counter()
     bigram, trigram = defaultdict(Counter), defaultdict(Counter)
+    fourgram = defaultdict(Counter)
     partitions = {0: [], 1: []}
     training = []
     for partition, words in examples(archive):
         if partition in partitions:
-            partitions[partition].extend((words[max(0, i - 2):i], word) for i, word in enumerate(words[1:], 1))
+            partitions[partition].extend((words[max(0, i - 3):i], word) for i, word in enumerate(words[1:], 1))
             continue
         unigram.update(words[1:])
         if probe_neural:
@@ -220,9 +273,11 @@ def main(archive, probe_neural=False):
             bigram[left][right] += 1
         for first, second, third in zip(words, words[1:], words[2:]):
             trigram[first + " " + second][third] += 1
+        for first, second, third, fourth in zip(words, words[1:], words[2:], words[3:]):
+            fourgram[" ".join((first, second, third))][fourth] += 1
 
     model = {
-        "version": 1,
+        "version": 2,
         "unigrams": (unigram.total(), sorted(unigram.items(), key=lambda item: (-item[1], item[0]))[:16]),
         "bigrams": compact(bigram, 1200, 4),
         "trigrams": compact(trigram, 3500, 4),
@@ -231,18 +286,7 @@ def main(archive, probe_neural=False):
     technical = [(tuple(row["context"]), row["expected"]) for row in json.loads(
         (ROOT / "tests/fixtures/technical-holdout.json").read_text(encoding="utf8"))["cases"]]
     neighbors = nearest_contexts(model["bigrams"])
-    support, hits = Counter(), Counter()
-    for context, expected in calibration:
-        context_key = " ".join(context[-2:])
-        if context_key in model["trigrams"]:
-            support[context_key] += 1
-            hits[context_key] += rank(model, context)[0][0] == expected
-    # Pool small samples toward an even prior. Only keep exact contexts with repeated evidence.
-    model["qualified"] = {
-        context: rank(model, context.split(" "))[0][0]
-        for context, total in sorted(support.items())
-        if total >= 8 and (hits[context] + 1) / (total + 2) >= 0.80
-    }
+    model["qualified"] = qualified_contexts(model, calibration, 3, model["trigrams"])
     report = {
         "calibration": evaluate(model, calibration, gated=True),
         "everydayFrequency": evaluate(model, test, 1),
@@ -255,10 +299,18 @@ def main(archive, probe_neural=False):
     }
     if probe_neural:
         report["everydayNeural"] = neural_probe(training, calibration, test)
+    extended = {**model, "fourgrams": compact(fourgram, 4500, 2)}
+    extension = qualified_contexts(extended, calibration, 4, extended["fourgrams"])
+    extended["qualified"] = {**model["qualified"], **extension}
+    report["fourgramAdditionalQualifiedContexts"] = len(extension)
+    report["everydayFourgram"] = evaluate(extended, test, 4, gated=True)
+    report["technicalFourgram"] = evaluate(extended, technical, 4, gated=True)
+    if probe_technical:
+        report.update(technical_probe(model))
     print(json.dumps(report, indent=2))
     output = ROOT / "src/prediction/next-word-model.json"
-    output.write_text(json.dumps(model, separators=(",", ":")) + "\n", encoding="utf8")
+    output.write_text(json.dumps(extended, separators=(",", ":")) + "\n", encoding="utf8")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), "--neural" in sys.argv[2:])
+    main(Path(sys.argv[1]), "--neural" in sys.argv[2:], "--technical" in sys.argv[2:])

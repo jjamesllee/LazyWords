@@ -1,6 +1,6 @@
 # Browser and editor compatibility
 
-Status 2026-12-01, v0.10.29. The development extension was tested in disposable Edge, Opera GX and Chrome for Testing profiles. Test-only grants are distinct from the standard browser consent flow.
+Status 2026-12-01, v0.10.30. The development extension was tested in disposable Edge, Opera GX and Chrome for Testing profiles. Test-only grants are distinct from the standard browser consent flow.
 
 | Target | Status |
 |---|---|

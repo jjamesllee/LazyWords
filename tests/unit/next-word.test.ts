@@ -18,6 +18,13 @@ describe('next-word practice', () => {
     expect(rankNextWords(['a', '__proto__'])).toEqual([]);
   });
 
+  it('uses three known words when the longer context has qualified', () => {
+    const context = completedContext('in the United ', 3);
+    expect(rankNextWords(context)[0]?.word).toBe('states');
+    expect(isQualifiedNextWord(context, 'states')).toBe(true);
+    expect(isQualifiedNextWord(context.slice(-2), 'states')).toBe(false);
+  });
+
   it('requires consistent repeated feedback, reacts to disagreement, and can be cleared', () => {
     const session = new NextWordPracticeLearning();
     const context = ['draft', 'review'];

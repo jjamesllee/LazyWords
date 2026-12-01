@@ -6,6 +6,7 @@ type Model = {
   unigrams: Row;
   bigrams: Record<string, Row>;
   trigrams: Record<string, Row>;
+  fourgrams: Record<string, Row>;
   qualified: Record<string, string>;
 };
 const model = asset as unknown as Model;
@@ -25,17 +26,18 @@ function interpolate(scores: Map<string, number>, row: Row | undefined, prior: n
 
 /** Scores retain the mass of pruned candidates in the denominator. */
 export function rankNextWords(previous: readonly string[]): NextWord[] {
-  if (!previous.length || previous.length > 2 || previous.some(word => word.length > 32 || !token.test(word))) return [];
+  if (!previous.length || previous.length > 3 || previous.some(word => word.length > 32 || !token.test(word))) return [];
   const [total, candidates] = model.unigrams;
   const scores = new Map(candidates.map(([word, count]) => [word, count / total]));
   interpolate(scores, rowAt(model.bigrams, previous.at(-1)!), 48);
-  if (previous.length === 2) interpolate(scores, rowAt(model.trigrams, previous.join(' ')), 20);
+  if (previous.length >= 2) interpolate(scores, rowAt(model.trigrams, previous.slice(-2).join(' ')), 20);
+  if (previous.length === 3) interpolate(scores, rowAt(model.fourgrams, previous.join(' ')), 10);
   return [...scores].sort(([left, a], [right, b]) => b - a || (left < right ? -1 : left > right ? 1 : 0))
     .slice(0, 3).map(([word, score]) => ({ word, score }));
 }
 
 export function isQualifiedNextWord(previous: readonly string[], word: string) {
-  return !!word && rowAt(model.qualified, previous.join(' ')) === word;
+  return !!word && (rowAt(model.qualified, previous.join(' ')) ?? rowAt(model.qualified, previous.slice(-2).join(' '))) === word;
 }
 
 /** Only the last few complete tokens in one line are used. */

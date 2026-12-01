@@ -298,3 +298,9 @@ Reproduce with `python scripts/build-next-word.py corpus/sources/tatoeba-cc0.tar
 - Distributional word representations. The vector experiment here uses sparse count-based vectors. [Mikolov et al.](https://arxiv.org/abs/1301.3781)
 - On-device neural language modeling and latency tradeoffs. [Yu et al.](https://aclanthology.org/C18-2028/)
 - Decentralized keyboard learning approaches. LazyWords practice adaptation runs entirely locally. [Hard et al.](https://arxiv.org/abs/1811.03604)
+
+### Longer next-word context, 2026-12-01, v0.10.30
+
+The selected practice model backs off across up to three previous words. On the same 45,822 everyday positions, the fourgram model returned 5,749 correct first choices (12.5%) and 9,305 correct top-three choices (20.3%). It offered 40 confident suggestions and got 31 right (77.5% precision at 0.09% coverage). The model asset is 312 KB and stays in the lazy Settings chunk. Python lookup averaged 19 microseconds per position.
+
+The new --technical option evaluates all 1,119 word positions after the first word in independent NASA lesson clauses, including short words. On that set frequency alone had 144 correct first choices and 195 top-three hits. The everyday trigram had 166 and 234. An experimental overlay from four separate NASA training lessons reached 189 (16.9%) and 275 (24.6%). It produced zero suggestions under the everyday confidence gate and remains a research comparison. The shared NASA parser reproduces the original prefix fixtures byte for byte.

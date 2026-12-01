@@ -7,9 +7,9 @@ export function NextWordPractice() {
   const [learning, setLearning] = useState(false);
   const [recorded, setRecorded] = useState(false);
   const [session] = useState(() => new NextWordPracticeLearning());
-  const context = completedContext(text, 2);
+  const context = completedContext(text, 3);
   const choices = rankNextWords(context);
-  const personal = learning ? session.predict(context) : undefined;
+  const personal = learning ? session.predict(context.slice(-2)) : undefined;
   const qualified = choices[0] && isQualifiedNextWord(context, choices[0].word);
   const example = learning ? completedContext(text, 3) : [];
   const canRecord = example.length === 3 && shippedVocabulary.candidate(example[2]!);

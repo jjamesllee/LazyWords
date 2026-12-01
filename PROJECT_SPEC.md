@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Product | LazyWords (formerly IntelliType in the initial outline) |
-| Document revision | 0.89 |
+| Document revision | 0.90 |
 | Last updated | 2026-12-01 |
-| Status | v0.10.29 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
+| Status | v0.10.30 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
 | Target | Chrome and Opera/Opera GX desktop, Manifest V3 |
 | Source | Original user-provided extension outline |
 
@@ -438,6 +438,7 @@ When publishing is authorized, archive the preceding verified build in a separat
 
 | Revision | Date | Summary |
 |---|---|---|
+| 0.90 | 2026-12-01 | Extended the Settings practice model to three preceding words and evaluated full technical-text continuations. Site next-word rollout remains open. |
 | 0.89 | 2026-12-01 | Added an offline next-word experiment with independent evaluation and explicit in-memory learning in Settings practice. Website deployment remains gated on accuracy and coverage. |
 | 0.88 | 2026-12-01 | Verified Writebox Text and Visual completion and exact Undo in Chrome and Opera GX. Writebox delays suggestions to separate ProseMirror Undo groups. |
 | 0.87 | 2026-11-30 | Verified current live WordCounter interior completion and Undo in Chrome. Opera GX WordCounter repeatability and Chrome Google Docs reload remain open. |

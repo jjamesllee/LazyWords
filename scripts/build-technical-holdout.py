@@ -1,39 +1,10 @@
 """Build a deterministic technical evaluation sample from NASA Glenn lesson pages."""
 from collections import Counter, defaultdict
-from html.parser import HTMLParser
-from pathlib import Path
-import hashlib
 import json
 import random
 import re
+from nasa_lessons import ROOT, TRAINING, PAGES, lesson
 
-ROOT = Path(__file__).resolve().parent.parent
-TRAINING = ("bernoulli-and-newton", "boundary-layer", "gas-properties-definitions", "thrust-force")
-PAGES = ("lift-equation", "drag-equation", "forces-in-a-climb")
-
-class LessonText(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.main = False
-        self.paragraph = None
-        self.paragraphs = []
-
-    def handle_starttag(self, tag, attrs):
-        if tag == "main" and dict(attrs).get("id") == "main-content":
-            self.main = True
-        if self.main and tag == "p":
-            self.paragraph = []
-
-    def handle_data(self, data):
-        if self.paragraph is not None:
-            self.paragraph.append(data)
-
-    def handle_endtag(self, tag):
-        if tag == "p" and self.paragraph is not None:
-            self.paragraphs.append("".join(self.paragraph))
-            self.paragraph = None
-        if tag == "main":
-            self.main = False
 
 def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
@@ -42,16 +13,6 @@ prediction = ROOT / "src/prediction"
 known = set(read(prediction / "expanded-english.json"))
 for filename in ("common.json", "engineering.json"):
     known.update(word.lower() for group in read(prediction / filename) for word in group["words"])
-
-def lesson(slug):
-    path = ROOT / "corpus" / "sources" / f"nasa-{slug}.html"
-    raw = path.read_bytes()
-    parser = LessonText()
-    parser.feed(raw.decode("utf-8"))
-    if not parser.paragraphs:
-        raise ValueError(f"No main lesson paragraphs in {path}")
-    digest = hashlib.sha256(raw).hexdigest()
-    return parser.paragraphs, digest
 
 sample = []
 sources = []
