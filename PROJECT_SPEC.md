@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Product | LazyWords (formerly IntelliType in the initial outline) |
-| Document revision | 0.86 |
+| Document revision | 0.87 |
 | Last updated | 2026-11-30 |
-| Status | v0.10.26 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
+| Status | v0.10.27 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
 | Target | Chrome and Opera/Opera GX desktop, Manifest V3 |
 | Source | Original user-provided extension outline |
 
@@ -438,6 +438,7 @@ When publishing is authorized, archive the preceding verified build in a separat
 
 | Revision | Date | Summary |
 |---|---|---|
+| 0.87 | 2026-11-30 | Verified current live WordCounter interior completion and Undo in Chrome. Opera GX WordCounter repeatability and Chrome Google Docs reload remain open. |
 | 0.86 | 2026-11-30 | Verified automatic Docs completion again in fresh Chrome and Opera GX after explicit accessibility setup. The scratch preflight immediately undoes one dummy character when an empty caret exposes no text anchor. |
 | 0.85 | 2026-11-30 | Added flyout-only completion in horizontally scrolled ordinary single-line inputs. Chrome and Opera GX verified acceptance and exact Undo. |
 | 0.84 | 2026-11-30 | Added native editable headings, quotes and lists as writing surfaces. Verified formatted completion and Undo in a public rich-text sandbox and in isolated editor fixtures. |

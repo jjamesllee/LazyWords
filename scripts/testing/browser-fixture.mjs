@@ -1115,7 +1115,18 @@ try {
     assert.equal(await tab.evaluate(`${field}.value`), 'thermodynamics');
     await press(tab, 'z', 'KeyZ', 90, undefined, 2);
     assert.equal(await tab.evaluate(`${field}.value`), 'therm');
-    console.log(version + ' passed WordCounter suggestion, Tab acceptance and native undo.');
+    await tab.evaluate(`(() => {
+      const editor = ${field};
+      editor.value = 'ther. The next sentence stays.';
+      editor.setSelectionRange(4, 4);
+    })()`);
+    await press(tab, 'm', 'KeyM', 77, 'm');
+    await waitFor(() => tab.evaluate(overlay), 'WordCounter suggestion before existing punctuation');
+    await press(tab, 'Tab', 'Tab', 9);
+    assert.equal(await tab.evaluate(`${field}.value`), 'thermodynamics. The next sentence stays.');
+    await press(tab, 'z', 'KeyZ', 90, undefined, 2);
+    assert.equal(await tab.evaluate(`${field}.value`), 'therm. The next sentence stays.');
+    console.log(version + ' passed WordCounter draft-end and interior completion, surrounding-text preservation and native Undo.');
   }]] : liveRichText ? [['rich-sandbox', richSandbox, async (browser, worker, version) => {
     await setStorage(worker, { ['site:v1:' + richSandbox]: { enabled: true, paused: false } });
     await waitFor(async () => (await worker.evaluate('chrome.scripting.getRegisteredContentScripts()')).length === 1, 'rich sandbox registration');

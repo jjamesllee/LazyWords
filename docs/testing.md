@@ -265,3 +265,7 @@ All 240 automated checks passed. An independent ZIP reader checked all 22 entrie
 ### Automatic Google Docs setup, 2026-11-30, v0.10.26
 
 Chrome and Opera GX ran --docs-punctuation on approved Tab 6 in fresh signed-out profiles. The fixture explicitly enabled screen reader and Braille support through Tools, checked the text caret, and undid any preflight scratch character. Ordinary typing showed suggestions, insertion preserved punctuation and following text, mid-word edits showed no suggestion, and native Undo and final cleanup passed.
+
+### Live WordCounter editing and Docs reload, 2026-11-30, v0.10.27
+
+The live WordCounter fixture now checks completion before an existing period and exact Undo of the full sentence in Chrome. Opera GX timed out twice on the initial draft-end suggestion despite authorization. A separate Google Docs reload experiment recovered automatic completion in Opera GX after re-enabling accessibility settings. Chrome's isolated reload check timed out. Those reload experiment changes are excluded from the working fixture.
