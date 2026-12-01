@@ -6,13 +6,21 @@ const headingTags = new Set(['H1', 'H2', 'H3', 'H4', 'H5', 'H6']);
 const listTags = new Set(['OL', 'UL']);
 const blockTags = new Set(['DIV', 'P', ...headingTags, ...listTags, 'LI', 'BLOCKQUOTE']);
 const semanticEditorTags = new Set(['ARTICLE', 'SECTION']);
-const frameworkSelector = '.ProseMirror, .tiptap, .ql-editor, [data-slate-editor], [data-lexical-editor], [data-contents], [data-block], [data-editor], [data-block-id], [data-slate-node], .notion-page-block';
+const prosemirrorSelector = '.ProseMirror, .tiptap';
+const otherFrameworkSelector = '.ql-editor, [data-slate-editor], [data-lexical-editor], [data-contents], [data-block], [data-editor], [data-block-id], [data-slate-node], .notion-page-block';
+const frameworkSelector = prosemirrorSelector + ', ' + otherFrameworkSelector;
+const writeboxEditorSelector = 'div.tiptap.ProseMirror:is(.tiptap-editor, .tiptap-plain-editor)';
+
+export function isWriteboxEditor(editor: Element): boolean {
+  return editor.ownerDocument.location?.origin === 'https://write-box.appspot.com' && editor.matches(writeboxEditorSelector);
+}
 
 /** Capability preflight uses metadata only; never inspect text in an unknown or sensitive editor. */
 export function safeRichEditor(editor: HTMLElement): boolean {
   if (!editor.isConnected || !visibleEditor(editor) || !['true', '', 'plaintext-only'].includes(editor.getAttribute('contenteditable') ?? 'false')) return false;
   if (!blockTags.has(editor.tagName) && !(semanticEditorTags.has(editor.tagName) && editor.getAttribute('role') === 'textbox')) return false;
-  if (editor.closest(frameworkSelector) || editor.parentElement?.closest('[contenteditable]')) return false;
+  const writebox = isWriteboxEditor(editor);
+  if (editor.parentElement?.closest(frameworkSelector + ', [contenteditable]')) return false;
   const elements = [editor];
   const walker = document.createTreeWalker(editor, NodeFilter.SHOW_ELEMENT);
   let next: Node | null;
@@ -23,7 +31,8 @@ export function safeRichEditor(editor: HTMLElement): boolean {
   }
   for (const element of elements) {
     if (element !== editor && !inlineTags.has(element.tagName) && !blockTags.has(element.tagName) && element.tagName !== 'BR') return false;
-    if (element.matches(frameworkSelector) || element !== editor && element.hasAttribute('contenteditable') || element.hidden || element.getAttribute('aria-hidden') === 'true' || element.getAttribute('aria-disabled') === 'true' || element.getAttribute('aria-readonly') === 'true') return false;
+    if (element.matches(otherFrameworkSelector) || !(writebox && element === editor) && element.matches(prosemirrorSelector)
+      || element !== editor && element.hasAttribute('contenteditable') || element.hidden || element.getAttribute('aria-hidden') === 'true' || element.getAttribute('aria-disabled') === 'true' || element.getAttribute('aria-readonly') === 'true') return false;
     const role = element.getAttribute('role');
     if (role && role !== 'textbox' && role !== 'paragraph' && role !== 'generic'
       && !(role === 'heading' && headingTags.has(element.tagName))

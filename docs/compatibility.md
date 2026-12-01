@@ -1,6 +1,6 @@
 # Browser and editor compatibility
 
-Status 2026-11-30, v0.10.27. The development extension was tested in disposable Edge, Opera GX and Chrome for Testing profiles. Test-only grants are distinct from the standard browser consent flow.
+Status 2026-12-01, v0.10.28. The development extension was tested in disposable Edge, Opera GX and Chrome for Testing profiles. Test-only grants are distinct from the standard browser consent flow.
 
 | Target | Status |
 |---|---|
@@ -12,7 +12,8 @@ Status 2026-11-30, v0.10.27. The development extension was tested in disposable 
 | Standard inputs and textareas | Completion and native Undo verified at draft ends, before existing words, paragraphs and sentence punctuation, and on supported wrapped and scrolled lines with fixed or browser-default line spacing, including wrapped lines with Latin accents. Horizontally scrolled single-line inputs use the flyout without inline ghost text. Both target browsers passed completion and exact Undo. The native textarea limit is 16,384 characters. Native controls inside open shadow roots are supported in the tested generic fixtures. Completion and native Undo also passed for same-origin iframe inputs in Chrome and Opera GX. Refresh a page if its frames were already open when you approved the site. Plain-field autocorrect was verified independently in Opera GX, Edge and Chrome for Testing. |
 | Public rich-text sandbox | Chrome and Opera GX applied a suffix at an italic caret beside punctuation and restored the exact original HTML with Undo. Test-only exact host grant and disposable local state. [ContentEditable sandbox](https://edg2s.github.io/content-editable-sandbox/) |
 | Generic contenteditable | Experimental native block and semantic textbox adapter. Directly editable headings and quotes passed completion and Undo in both target browsers. Chrome for Testing and Opera GX accepted a completion at an italic caret after a bold span and restored the exact original markup with Undo. A formatted ordered-list item in an editor containing a heading, unordered list and block quote also passed completion and exact Undo in both browsers. Flyout-only completion before a separately formatted sentence preserves surrounding markup. A supported formatted editor also passed completion and exact Undo inside a same-origin iframe. Broader layouts and site-specific editors remain open. |
-| ProseMirror/Tiptap, Quill, Lexical, Slate, Notion | Recognized framework editors excluded; negative fixtures pass, dedicated adapters pending |
+| Writebox | Text and Visual completion for tem and exact Undo passed in Chrome and Opera GX. The two observed editor roots use a 650 ms minimum delay to separate Undo groups. |
+| ProseMirror/Tiptap, Quill, Lexical, Slate, Notion | Recognized framework editors remain excluded outside the scoped Writebox exception. |
 
 See [architecture decisions](decisions.md) for the Google Docs investigation. Add browser versions, dates, exact test steps and results as testing proceeds.
 

@@ -269,3 +269,7 @@ Chrome and Opera GX ran --docs-punctuation on approved Tab 6 in fresh signed-out
 ### Live WordCounter editing and Docs reload, 2026-11-30, v0.10.27
 
 The live WordCounter fixture now checks completion before an existing period and exact Undo of the full sentence in Chrome. Opera GX timed out twice on the initial draft-end suggestion despite authorization. A separate Google Docs reload experiment recovered automatic completion in Opera GX after re-enabling accessibility settings. Chrome's isolated reload check timed out. Those reload experiment changes are excluded from the working fixture.
+
+### Writebox completion, 2026-12-01, v0.10.28
+
+The live --writebox fixture reproduced the missing suggestion and exposed grouped Undo on the first insertion attempt. Chrome and Opera GX passed the exact tem reproduction in Text and Visual modes with a site-specific 650 ms delay. Tab accepted the suffix and one Undo restored tem. Disposable profiles used a fixture-only exact host grant.

@@ -9,6 +9,7 @@ import { isChatLocation, learningExclusionPrefix } from '../shared/learning-scop
 import { acceptedText, cycleCompletion, cycleDirection, isAcceptKey, isDismissKey, isFreshCompletion, type Completion } from '../prediction/completion';
 import { correctionAt, type Correction } from '../prediction/correction';
 import { readActiveEditor, readEditorText, readPlainValue, sameEditorSnapshot, type EditorSnapshot, type EditorTextSnapshot } from './adapters/editor';
+import { isWriteboxEditor } from './adapters/rich-text';
 import { placementFor } from './overlay/placement';
 import { showSuggestionOverlay } from './overlay/render';
 import { textareaMeasurements } from './overlay/textarea-wrap';
@@ -148,12 +149,16 @@ else {
   function schedule() {
     clear(); if (!enabled || !settings.autocomplete || composing || document.visibilityState === 'hidden') return;
     const version = generation;
+    const editor = activeEditorElement();
+    // Writebox groups adjacent ProseMirror history edits within 500 ms.
+    // Keep acceptance outside that group so Undo restores the typed prefix.
+    const delay = editor instanceof Element && isWriteboxEditor(editor) ? Math.max(settings.delayMs, 650) : settings.delayMs;
     timer = setTimeout(() => {
       void api.runtime.sendMessage({ type: 'lazywords:authorize' }).then(authorized => {
         if (version !== generation || authorized !== true || !enabled) return;
         const snapshot = read(); if (snapshot?.choices[0]) render(snapshot, snapshot.choices[0]);
       }).catch(stop);
-    }, settings.delayMs);
+    }, delay);
   }
   function scheduleCorrection(snapshot: EditorTextSnapshot, word: string, delimiter: string): boolean {
     const editor = snapshot.editor;

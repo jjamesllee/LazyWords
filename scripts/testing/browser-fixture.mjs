@@ -644,6 +644,7 @@ async function verifySettingsTab(browser, worker) {
 const executable = process.argv[2];
 const liveWordCounter = process.argv[3] === '--wordcounter';
 const liveRichText = process.argv[3] === '--rich-sandbox';
+const liveWritebox = process.argv[3] === '--writebox';
 const accessRequest = process.argv[3] === '--access-request';
 const frameEditors = ['--plain-frames', '--same-origin-frames'].includes(process.argv[3]);
 const docsScreenReader = process.argv[3] === '--docs-screen-reader';
@@ -654,7 +655,7 @@ const docsPunctuation = process.argv[3] === '--docs-punctuation';
 const docsAuto = process.argv[3] === '--docs-auto' || docsAutoReload || docsPunctuation;
 const docsAdapter = process.argv[3] === '--docs-adapter' || docsContinuous || docsAuto;
 const docsProbe = process.argv[3] === '--docs-probe' || docsScreenReader || docsInsertion || docsAdapter;
-if (process.argv[3] && !liveWordCounter && !liveRichText && !docsProbe && !accessRequest && !frameEditors) throw new Error('Unknown browser fixture mode.');
+if (process.argv[3] && !liveWordCounter && !liveRichText && !liveWritebox && !docsProbe && !accessRequest && !frameEditors) throw new Error('Unknown browser fixture mode.');
 if (process.platform !== 'win32' || !executable) {
   throw new Error('Pass the path to a Chromium test browser executable on Windows.');
 }
@@ -674,7 +675,46 @@ try {
   const port = server.address().port;
   const wordCounter = 'https://wordcounter.net';
   const richSandbox = 'https://edg2s.github.io';
-  const cases = frameEditors ? [['same-origin-frames', origin, async (browser, worker, version) => {
+  const writebox = 'https://write-box.appspot.com';
+  const cases = liveWritebox ? [['writebox', writebox, async (browser, worker, version) => {
+    await setStorage(worker, { ['site:v1:' + writebox]: { enabled: true } });
+    await waitFor(async () => (await worker.evaluate('chrome.scripting.getRegisteredContentScripts()')).length === 1, 'Writebox registration');
+    const tab = await openTarget(browser, writebox);
+    await tab.send('Emulation.setDeviceMetricsOverride', { width: 1500, height: 900, deviceScaleFactor: 1, mobile: false });
+    await tab.send('Page.bringToFront');
+    await tab.send('Runtime.enable');
+    await waitFor(() => tab.isolatedContext(), 'Writebox content script', 20000);
+    await waitFor(() => tab.evaluate('document.readyState === "complete"'), 'Writebox page ready', 20000);
+    await delay(800);
+    for (const [mode, selector] of [['Text', '.tiptap-plain-editor'], ['Visual', '.tiptap-editor']]) {
+      const editor = 'document.querySelector(' + JSON.stringify(selector) + ')';
+      if (!await tab.evaluate(`Boolean(${editor}?.getClientRects().length)`)) {
+        const control = await tab.evaluate(`(() => {
+          const item = [...document.querySelectorAll('[title], [role=tab], [role=radio], button, [aria-label]')].find(node =>
+            [node.title, node.getAttribute('aria-label'), node.textContent.trim()].some(label =>
+              [${JSON.stringify(mode)}, ${JSON.stringify(mode + ' Edit')}].includes(label)) && node.getClientRects().length);
+          if (!item) return null;
+          const rect = item.getBoundingClientRect();
+          return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        })()`);
+        assert.ok(control, 'Expected visible ' + mode + ' control');
+        await tab.send('Input.dispatchMouseEvent', { ...control, type: 'mousePressed', button: 'left', clickCount: 1 });
+        await tab.send('Input.dispatchMouseEvent', { ...control, type: 'mouseReleased', button: 'left', clickCount: 1 });
+      }
+      await waitFor(() => tab.evaluate(`Boolean(${editor}?.getClientRects().length)`), mode + ' editor visible');
+      await tab.evaluate(`${editor}.focus()`);
+      await typeText(tab, 'tem');
+      assert.equal(await tab.evaluate(editor + '.textContent'), 'tem');
+      await waitFor(() => tab.evaluate(overlay), mode + ' Writebox suggestion');
+      await press(tab, 'Tab', 'Tab', 9);
+      assert.match(await tab.evaluate(editor + '.textContent'), /^tem\p{L}+$/u);
+      await press(tab, 'z', 'KeyZ', 90, undefined, 2);
+      assert.equal(await tab.evaluate(editor + '.textContent'), 'tem');
+      for (let count = 0; count < 3; count++) await press(tab, 'Backspace', 'Backspace', 8);
+      assert.equal(await tab.evaluate(editor + '.textContent'), '');
+      console.log(version + ' passed Writebox ' + mode + ' completion and native Undo.');
+    }
+  }]] : frameEditors ? [['same-origin-frames', origin, async (browser, worker, version) => {
     await verifySameOriginFrames(browser, worker);
     console.log(version + ' passed same-origin frame completion, Undo, hidden-field exclusion and pause cleanup.');
   }]] : accessRequest ? [['access-request', null, async (browser, worker, version) => {
