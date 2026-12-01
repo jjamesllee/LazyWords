@@ -425,7 +425,15 @@ async function verifyEditorsAndLearning(browser, worker) {
     assert.equal(await writing.evaluate(field + '.value'), 'therm. Next sentence');
   }
 
-  for (const selector of ['[aria-label=Draft]', 'section[role=textbox]']) {
+  await writing.evaluate(`(() => {
+    for (const tag of ['h2', 'blockquote']) {
+      const editor = document.createElement(tag);
+      editor.contentEditable = 'true';
+      editor.innerHTML = '<b>ther</b><i>m</i>';
+      document.body.append(editor);
+    }
+  })()`);
+  for (const selector of ['[aria-label=Draft]', 'section[role=textbox]', 'h2[contenteditable]', 'blockquote[contenteditable]']) {
     const editor = `document.querySelector(${JSON.stringify(selector)})`;
     await writing.evaluate(`(() => {
       const rich = ${editor};
@@ -588,6 +596,7 @@ async function verifySettingsTab(browser, worker) {
 
 const executable = process.argv[2];
 const liveWordCounter = process.argv[3] === '--wordcounter';
+const liveRichText = process.argv[3] === '--rich-sandbox';
 const accessRequest = process.argv[3] === '--access-request';
 const frameEditors = ['--plain-frames', '--same-origin-frames'].includes(process.argv[3]);
 const docsScreenReader = process.argv[3] === '--docs-screen-reader';
@@ -598,7 +607,7 @@ const docsPunctuation = process.argv[3] === '--docs-punctuation';
 const docsAuto = process.argv[3] === '--docs-auto' || docsAutoReload || docsPunctuation;
 const docsAdapter = process.argv[3] === '--docs-adapter' || docsContinuous || docsAuto;
 const docsProbe = process.argv[3] === '--docs-probe' || docsScreenReader || docsInsertion || docsAdapter;
-if (process.argv[3] && !liveWordCounter && !docsProbe && !accessRequest && !frameEditors) throw new Error('Unknown browser fixture mode.');
+if (process.argv[3] && !liveWordCounter && !liveRichText && !docsProbe && !accessRequest && !frameEditors) throw new Error('Unknown browser fixture mode.');
 if (process.platform !== 'win32' || !executable) {
   throw new Error('Pass the path to a Chromium test browser executable on Windows.');
 }
@@ -617,6 +626,7 @@ try {
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
   const port = server.address().port;
   const wordCounter = 'https://wordcounter.net';
+  const richSandbox = 'https://edg2s.github.io';
   const cases = frameEditors ? [['same-origin-frames', origin, async (browser, worker, version) => {
     await verifySameOriginFrames(browser, worker);
     console.log(version + ' passed same-origin frame completion, Undo, hidden-field exclusion and pause cleanup.');
@@ -1041,6 +1051,36 @@ try {
     await press(tab, 'z', 'KeyZ', 90, undefined, 2);
     assert.equal(await tab.evaluate(`${field}.value`), 'therm');
     console.log(version + ' passed WordCounter suggestion, Tab acceptance and native undo.');
+  }]] : liveRichText ? [['rich-sandbox', richSandbox, async (browser, worker, version) => {
+    await setStorage(worker, { ['site:v1:' + richSandbox]: { enabled: true, paused: false } });
+    await waitFor(async () => (await worker.evaluate('chrome.scripting.getRegisteredContentScripts()')).length === 1, 'rich sandbox registration');
+    const tab = await openTarget(browser, richSandbox + '/content-editable-sandbox/');
+    await tab.send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false });
+    await tab.send('Page.bringToFront');
+    const editor = 'document.querySelector("div.ce[contenteditable=true]")';
+    const markup = '<p>Draft <b>ther</b><i>m</i>.</p>';
+    await tab.send('Runtime.enable');
+    await waitFor(() => tab.isolatedContext(), 'rich sandbox content script', 20000);
+    await waitFor(() => tab.evaluate(`location.origin === ${JSON.stringify(richSandbox)} && document.readyState === 'complete' && ${editor}?.clientWidth > 0`), 'live sandbox editor', 20000);
+    await tab.evaluate(`(() => {
+      const source = document.querySelector('textarea.html');
+      source.value = ${JSON.stringify(markup)};
+      source.dispatchEvent(new InputEvent('input', { bubbles: true }));
+      const editable = ${editor};
+      const italic = editable.querySelector('i');
+      editable.scrollIntoView({ block: 'center' });
+      editable.focus();
+      getSelection().collapse(italic.firstChild, 1);
+    })()`);
+    await press(tab, 'o', 'KeyO', 79, 'o');
+    const prefix = markup.replace('<i>m</i>', '<i>mo</i>');
+    assert.equal(await tab.evaluate(editor + '.innerHTML'), prefix);
+    await waitFor(() => tab.evaluate(overlay), 'live sandbox suggestion');
+    await press(tab, 'Tab', 'Tab', 9);
+    assert.equal(await tab.evaluate(editor + '.innerHTML'), prefix.replace('<i>mo</i>', '<i>modynamics</i>'));
+    await press(tab, 'z', 'KeyZ', 90, undefined, 2);
+    assert.equal(await tab.evaluate(editor + '.innerHTML'), prefix);
+    console.log(version + ' passed live rich sandbox completion, markup preservation and native Undo.');
   }]] : [
     ['clean', null, async (browser, worker, version) => {
       const permissions = await worker.evaluate('chrome.permissions.getAll()');

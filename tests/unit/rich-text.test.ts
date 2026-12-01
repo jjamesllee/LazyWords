@@ -40,6 +40,16 @@ describe('generic rich text capability and snapshots', () => {
     root.setAttribute('role', 'textbox');
     expect(readActiveEditor()?.choices[0]?.suffix).toBe('odynamics');
   });
+  it.each(['h2', 'blockquote', 'ol', 'ul', 'li'])('accepts a native editable %s as its own writing surface', tag => {
+    const root = document.createElement(tag);
+    root.setAttribute('contenteditable', 'true');
+    root.tabIndex = 0;
+    root.innerHTML = tag === 'ol' || tag === 'ul' ? '<li><i>therm</i></li>' : '<i>therm</i>';
+    document.body.append(root);
+    root.focus();
+    caret(root.querySelector('i')!.firstChild!, 5);
+    expect(readActiveEditor()?.choices[0]?.suffix).toBe('odynamics');
+  });
   it('keeps neighboring text in headings, list items and quotes outside the current prefix', () => {
     const root = rich('<h2 role="heading">Title</h2><ol role="list"><li role="listitem">before</li><li><i>therm</i></li><li>after</li></ol><blockquote>Quote</blockquote>');
     const anchor = root.querySelector('i')!.firstChild!;

@@ -253,3 +253,7 @@ All 240 checks passed. Isolated Chrome and Opera GX completed and undid edits in
 Chrome and Opera GX passed the installed --docs-adapter scratch test for a visible suggestion, native Undo, pause, resume, and preview opt-out. Typing continued during both disabled states. All scratch edits were undone. The test used a fixture-only host grant. Recent automatic-path attempts could not obtain the Braille text caret and stopped before editing.
 
 All 240 automated checks passed. An independent ZIP reader checked all 22 entries and compared bytes with dist. A second packaging run produced the same SHA-256. The npm registry audit reported zero known vulnerabilities.
+
+### Live and native structured rich text, 2026-11-30, v0.10.24
+
+245 automated checks passed. The isolated Chrome and Opera GX browser fixtures verified completion and exact markup Undo in directly editable headings and quotes. The public --rich-sandbox fixture accepted a suffix between formatted text and punctuation and restored exact HTML. It used a disposable profile and a test-only exact host grant.

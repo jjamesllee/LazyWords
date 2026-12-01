@@ -4,19 +4,21 @@ Offline word completion for Chrome and Opera GX. The current development build i
 
 ## Try the development build
 
-Use Node.js 22.2 or newer.
+For a packaged build, extract the development ZIP from **release**. Open the browser extensions manager, enable developer mode, and choose **Load unpacked**. Select the extracted folder that contains **manifest.json**.
+
+To build from source, use Node.js 22.2 or newer.
 
     npm ci
     npm test
     npm run build
 
-Open the browser extensions manager, enable developer mode, and choose **Load unpacked**. Select the generated **dist** folder. If LazyWords is already installed from that folder, reload it in the extensions manager and refresh the page where you want to type.
+Load the generated **dist** folder. If LazyWords is already installed from that folder, reload it in the extensions manager and refresh the page where you want to type.
 
 Authorize an individual site through the popup or **Websites**. Try typing therm in a supported field or the settings practice editor. Tab accepts the suffix, Escape dismisses it, and Alt+] / Alt+[ cycles the choices. The accept shortcut and other display preferences are under **Predictions**.
 
 On browsers with native site access requests, enable **Suggest website access automatically** under **Websites**. After approving the optional tabs permission once, approve individual websites from the browser's site-access control. Manual authorization remains available.
 
-For experimental Google Docs completion, choose **Enable Google Docs preview** under **Websites** and approve site access. In Docs, open **Tools → Accessibility settings** and turn on **screen reader support** and **Braille support**. Then type normally. Suggestions appear at safe word boundaries, and Tab accepts the suffix. The older Ctrl+End workflow remains available without Braille support. [Google's accessibility instructions](https://support.google.com/docs/answer/6057417?hl=en)
+For experimental Google Docs completion, choose **Enable Google Docs preview** under **Websites** and approve site access. In Docs, open **Tools → Accessibility settings** and turn on **screen reader support** and **Braille support**. When Docs exposes an accessible caret, suggestions appear during ordinary typing and Tab accepts the suffix. Fresh signed-out profiles have been inconsistent about exposing that caret. The end-of-document preview can also be started with Ctrl+End. [Google's accessibility instructions](https://support.google.com/docs/answer/6057417?hl=en)
 
 - **Autocorrect** starts off. Enable it for common typo fixes after a space or comma. Ctrl+Z restores the original spelling.
 - **Privacy** controls optional saved learning. It starts off and skips recognized chat pages. Use **Websites** to exclude a specific site from learning while keeping suggestions.

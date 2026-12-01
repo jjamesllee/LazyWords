@@ -2,17 +2,16 @@ import { safeFieldMetadata, visibleEditor, referencedLabels, visibleTextStyle } 
 
 export type RichSnapshot = Readonly<{ editor: HTMLElement; value: string; caret: number; anchor: Text; offset: number; range: Range }>;
 const inlineTags = new Set(['SPAN', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'SUB', 'SUP']);
-const editingRootTags = new Set(['DIV', 'P']);
 const headingTags = new Set(['H1', 'H2', 'H3', 'H4', 'H5', 'H6']);
 const listTags = new Set(['OL', 'UL']);
-const blockTags = new Set([...editingRootTags, ...headingTags, ...listTags, 'LI', 'BLOCKQUOTE']);
+const blockTags = new Set(['DIV', 'P', ...headingTags, ...listTags, 'LI', 'BLOCKQUOTE']);
 const semanticEditorTags = new Set(['ARTICLE', 'SECTION']);
 const frameworkSelector = '.ProseMirror, .tiptap, .ql-editor, [data-slate-editor], [data-lexical-editor], [data-contents], [data-block], [data-editor], [data-block-id], [data-slate-node], .notion-page-block';
 
 /** Capability preflight uses metadata only; never inspect text in an unknown or sensitive editor. */
 export function safeRichEditor(editor: HTMLElement): boolean {
   if (!editor.isConnected || !visibleEditor(editor) || !['true', '', 'plaintext-only'].includes(editor.getAttribute('contenteditable') ?? 'false')) return false;
-  if (!editingRootTags.has(editor.tagName) && !(semanticEditorTags.has(editor.tagName) && editor.getAttribute('role') === 'textbox')) return false;
+  if (!blockTags.has(editor.tagName) && !(semanticEditorTags.has(editor.tagName) && editor.getAttribute('role') === 'textbox')) return false;
   if (editor.closest(frameworkSelector) || editor.parentElement?.closest('[contenteditable]')) return false;
   const elements = [editor];
   const walker = document.createTreeWalker(editor, NodeFilter.SHOW_ELEMENT);
