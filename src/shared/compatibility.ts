@@ -10,7 +10,7 @@ export type SiteCompatibility = Readonly<{
 export const GOOGLE_DOCS_LIMITATION = 'Google Docs autocomplete is unavailable until you enable its preview. LazyWords does not process your document text while it is off.';
 export const DOCS_ORIGIN = 'https://docs.google.com';
 export const DOCS_PREVIEW_KEY = 'docs-preview:v1:enabled';
-export const DOCS_PREVIEW_DETAIL = 'For automatic suggestions, open Tools → Accessibility settings in Google Docs and turn on screen reader support and Braille support. Then type normally. Tab accepts.';
+export const DOCS_PREVIEW_DETAIL = 'For automatic suggestions, open Tools → Accessibility in Google Docs, turn on screen reader and Braille support, and select OK. Then type normally. Tab accepts.';
 
 export function isGoogleDocsEditorUrl(input: string): boolean {
   try {

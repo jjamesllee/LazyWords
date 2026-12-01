@@ -120,6 +120,35 @@ async function typeText(tab, prefix) {
   }
 }
 
+async function enableDocsBraille(tab, editorPoint) {
+  const findControl = (selector, names, allowMenubar = false) => tab.evaluate(`(() => {
+    const names = ${JSON.stringify(names)};
+    for (const control of document.querySelectorAll(${JSON.stringify(selector)})) {
+      if (!${allowMenubar} && control.closest('#docs-menubar')) continue;
+      const label = control.labels?.[0]?.textContent || control.getAttribute('aria-label') || control.textContent;
+      if (!names.includes(label.trim())) continue;
+      const box = control.getBoundingClientRect();
+      if (box.width < 1 || box.height < 1) continue;
+      const x = box.left + box.width / 2, y = box.top + box.height / 2;
+      if (control.contains(document.elementFromPoint(x, y))) return { x, y, checked: control.checked ?? false };
+    }
+    return null;
+  })()`);
+  const click = async ({ x, y }) => {
+    await tab.send('Input.dispatchMouseEvent', { x, y, type: 'mousePressed', button: 'left', clickCount: 1 });
+    await tab.send('Input.dispatchMouseEvent', { x, y, type: 'mouseReleased', button: 'left', clickCount: 1 });
+  };
+  await click(await waitFor(() => findControl('#docs-menubar [role=menuitem]', ['Tools'], true), 'Docs Tools menu'));
+  await click(await waitFor(() => findControl('[role=menuitem], .goog-menuitem-content', ['Accessibility', 'Accessibility settings']), 'Docs Tools accessibility entry'));
+  for (const label of ['Turn on screen reader support', 'Turn on braille support']) {
+    const box = await waitFor(() => findControl('[role=dialog] input[type=checkbox]', [label]), label);
+    if (!box.checked) await click(box);
+    await waitFor(async () => (await findControl('[role=dialog] input[type=checkbox]', [label]))?.checked, label + ' checked');
+  }
+  await click(await waitFor(() => findControl('[role=dialog] button', ['OK']), 'Docs accessibility confirmation'));
+  await click(editorPoint);
+}
+
 async function typePrefix(tab, prefix = 'therm') {
   await tab.send('Page.bringToFront');
   await tab.evaluate('(() => { const field = document.querySelector("input[type=text]"); field.value = ""; field.focus(); })()');
@@ -760,15 +789,33 @@ try {
       assert.ok(baseline.selectedTab6 && baseline.inputFrameFocused && baseline.writableBridge);
       let automaticInitial;
       if (docsAuto) {
-        if (!baseline.accessibilityMenuVisible) await press(tab, 'z', 'KeyZ', 90, undefined, 3);
-        await waitFor(async () => (await tab.evaluate(readCaretMetadata)).accessibilityMenuVisible, 'screen-reader mode');
-        if (!(await tab.evaluate(readCaretMetadata)).frameSelectionHasTextAnchor) await press(tab, 'h', 'KeyH', 72, undefined, 3);
-        await waitFor(async () => (await tab.evaluate(readCaretMetadata)).frameSelectionHasTextAnchor, 'Braille text caret');
+        await enableDocsBraille(tab, point);
         // Navigate to the end before activating the extension, only to prepare scratch space.
         await press(tab, 'End', 'End', 35, undefined, 2);
         await delay(250);
         automaticInitial = await tab.evaluate(readCaretMetadata);
         assert.ok(automaticInitial.selectedTab6 && automaticInitial.inputFrameFocused);
+        if (!automaticInitial.frameSelectionHasTextAnchor) {
+          const moved = state => state.selectedTab6 && state.inputFrameFocused && state.overlayCaretVisible
+            && (state.caretX !== automaticInitial.caretX || state.caretY !== automaticInitial.caretY);
+          assert.ok(automaticInitial.overlayCaretVisible, 'Scratch caret required before preflight typing.');
+          try {
+            await typeText(tab, 'x');
+            await waitFor(async () => {
+              const state = await tab.evaluate(readCaretMetadata);
+              return moved(state) && state.frameSelectionHasTextAnchor;
+            }, 'Braille text caret after typing in the scratch editor');
+          } finally {
+            if (moved(await tab.evaluate(readCaretMetadata))) {
+              await press(tab, 'z', 'KeyZ', 90, undefined, 2);
+              await waitFor(async () => {
+                const state = await tab.evaluate(readCaretMetadata);
+                return state.selectedTab6 && state.inputFrameFocused
+                  && state.caretX === automaticInitial.caretX && state.caretY === automaticInitial.caretY;
+              }, 'Undo restored the original Docs scratch caret');
+            }
+          }
+        }
       }
       const currentAddress = new URL(await tab.evaluate('location.href'));
       assert.equal(currentAddress.origin, address.origin);

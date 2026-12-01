@@ -261,3 +261,7 @@ All 240 automated checks passed. An independent ZIP reader checked all 22 entrie
 ### Horizontally scrolled inputs, 2026-11-30, v0.10.25
 
 246 automated checks passed, including flyout-only rendering. Chrome and Opera GX used a native single-line field narrower than its value, applied a completion and restored the exact text with Undo. Both full fixtures passed. The separate standard-input fixture p95 was 72.5 ms and 145.0 ms respectively.
+
+### Automatic Google Docs setup, 2026-11-30, v0.10.26
+
+Chrome and Opera GX ran --docs-punctuation on approved Tab 6 in fresh signed-out profiles. The fixture explicitly enabled screen reader and Braille support through Tools, checked the text caret, and undid any preflight scratch character. Ordinary typing showed suggestions, insertion preserved punctuation and following text, mid-word edits showed no suggestion, and native Undo and final cleanup passed.
