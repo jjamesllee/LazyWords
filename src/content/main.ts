@@ -158,7 +158,7 @@ else {
   function scheduleCorrection(snapshot: EditorTextSnapshot, word: string, delimiter: string): boolean {
     const editor = snapshot.editor;
     if (!settings.autocorrect || snapshot.caret !== snapshot.value.length
-      || !(editor instanceof HTMLInputElement || editor instanceof HTMLTextAreaElement)) return false;
+      || !(editor instanceof HTMLInputElement || editor instanceof HTMLTextAreaElement) || editor.scrollLeft) return false;
     if (editor.closest('.monaco-editor, .cm-editor, .CodeMirror, .ace_editor')) return false;
     const custom = new Set(personalization.custom.map(entry => entry.word));
     const correction = correctionAt(snapshot.value, snapshot.caret, delimiter, shippedVocabulary, custom);

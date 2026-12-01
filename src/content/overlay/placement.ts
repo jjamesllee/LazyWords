@@ -42,7 +42,8 @@ export function placementFor(snapshot: EditorSnapshot, suffix: string): Placemen
   if (!context) return null;
   context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
   const next = snapshot.value[snapshot.caret];
-  const flyoutOnly = next !== undefined && next !== '\n';
+  const horizontalScroll = element instanceof HTMLInputElement ? element.scrollLeft : 0;
+  const flyoutOnly = horizontalScroll > 0 || next !== undefined && next !== '\n';
   const visibleSuffix = flyoutOnly ? '' : suffix;
   const width = context.measureText(visibleSuffix).width;
   let left: number, lineLeft: number, top: number;
@@ -75,9 +76,12 @@ export function placementFor(snapshot: EditorSnapshot, suffix: string): Placemen
       if (!wrapped) return null;
       ({ start: lineStart, offset, row, lineHeight } = wrapped);
     }
-    if (offset + width > available) return null;
+    // Native text inputs round their scrolling. Allow one pixel of error at the visible edge.
+    const tolerance = horizontalScroll > 0 ? 1 : 0;
+    offset -= horizontalScroll;
+    if (offset < -tolerance || offset + width > available + tolerance) return null;
     lineLeft = rect.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
-    left = lineLeft + offset;
+    left = lineLeft + Math.max(0, Math.min(offset, available));
     const contentTop = rect.top + parseFloat(style.borderTopWidth);
     top = contentTop + (element instanceof HTMLInputElement
       ? (element.clientHeight - lineHeight) / 2
@@ -92,7 +96,8 @@ export function placementFor(snapshot: EditorSnapshot, suffix: string): Placemen
     if (horizontal && (lineLeft < bounds.left || left + width > bounds.right)) return null;
     if (vertical && (top < bounds.top || top + lineHeight > bounds.bottom)) return null;
   }
-  const wordLeft = left - context.measureText(prefix).width;
+  const prefixLeft = left - context.measureText(prefix).width;
+  const wordLeft = horizontalScroll > 0 ? Math.max(lineLeft, prefixLeft) : prefixLeft;
   if (flyoutOnly && !flyoutBounds(wordLeft, top, lineHeight, snapshot.choices.length, innerWidth, innerHeight)) return null;
   return { left, lineLeft, wordLeft, top, lineHeight, font: context.font, color: style.color,
     ...(lineStart === undefined ? {} : { lineStart }), ...(flyoutOnly ? { flyoutOnly } : {}) };

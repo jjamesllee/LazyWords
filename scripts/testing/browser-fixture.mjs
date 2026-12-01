@@ -485,6 +485,24 @@ async function verifyEditorsAndLearning(browser, worker) {
   await press(writing, 'z', 'KeyZ', 90, undefined, 2);
   assert.equal(await writing.evaluate(structured + '.innerHTML'), originalSentence);
 
+  const scrolledTitle = 'A long description for this small field '.repeat(3) + 'ther';
+  await writing.evaluate(`(() => {
+    const field = document.querySelector('input[type=text]');
+    field.style.width = '165px';
+    field.style.font = '16px monospace';
+    field.value = ${JSON.stringify(scrolledTitle)};
+    field.scrollIntoView({ block: 'center' });
+    field.focus();
+    field.setSelectionRange(field.value.length, field.value.length);
+    field.scrollLeft = field.scrollWidth;
+  })()`);
+  await press(writing, 'm', 'KeyM', 77, 'm');
+  assert.ok(await writing.evaluate("document.querySelector('input[type=text]').scrollLeft > 0"));
+  await waitFor(() => writing.evaluate(overlay), 'completion in a horizontally scrolled single-line input');
+  await press(writing, 'Tab', 'Tab', 9);
+  assert.equal(await writing.evaluate(inputValue), scrolledTitle + 'modynamics');
+  await press(writing, 'z', 'KeyZ', 90, undefined, 2);
+  assert.equal(await writing.evaluate(inputValue), scrolledTitle + 'm');
   await writing.evaluate(`document.querySelector('input[type=text]').style.webkitTextSecurity = 'disc'`);
   await typePrefix(writing);
   await delay(180);

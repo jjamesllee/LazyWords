@@ -257,3 +257,7 @@ All 240 automated checks passed. An independent ZIP reader checked all 22 entrie
 ### Live and native structured rich text, 2026-11-30, v0.10.24
 
 245 automated checks passed. The isolated Chrome and Opera GX browser fixtures verified completion and exact markup Undo in directly editable headings and quotes. The public --rich-sandbox fixture accepted a suffix between formatted text and punctuation and restored exact HTML. It used a disposable profile and a test-only exact host grant.
+
+### Horizontally scrolled inputs, 2026-11-30, v0.10.25
+
+246 automated checks passed, including flyout-only rendering. Chrome and Opera GX used a native single-line field narrower than its value, applied a completion and restored the exact text with Undo. Both full fixtures passed. The separate standard-input fixture p95 was 72.5 ms and 145.0 ms respectively.

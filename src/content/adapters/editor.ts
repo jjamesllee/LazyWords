@@ -16,7 +16,7 @@ export function readPlainValue(editor: HTMLInputElement | HTMLTextAreaElement): 
     disabled: editor.disabled, readOnly: editor.readOnly, connected: editor.isConnected })) return null;
   const value = editor.value;
   const textarea = editor instanceof HTMLTextAreaElement;
-  const supportedScroll = !editor.scrollLeft && (textarea ? editor.scrollTop >= 0 : !editor.scrollTop);
+  const supportedScroll = textarea ? !editor.scrollLeft && editor.scrollTop >= 0 : editor.scrollLeft >= 0 && !editor.scrollTop;
   return value.length <= (textarea ? MAX_TEXTAREA_LENGTH : MAX_INPUT_LENGTH) && supportedScroll && !/\r/.test(value) ? value : null;
 }
 

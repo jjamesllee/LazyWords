@@ -119,6 +119,17 @@ describe('website keyboard controller with a DOM', () => {
     expect(overlay()).toBeNull();
     expect(key('Tab').defaultPrevented).toBe(false);
   });
+  it('uses the flyout alone at a visible caret in a horizontally scrolled input', async () => {
+    const input = await setup();
+    const shadow = vi.spyOn(Element.prototype, 'attachShadow');
+    input.scrollLeft = 120;
+    await type(input, 'A long description '.repeat(4) + 'therm');
+    const contents = shadow.mock.results.at(-1)?.value as ShadowRoot;
+    expect(contents.querySelector('.lw-ghost')).toBeNull();
+    expect(contents.querySelector('.lw-flyout')?.textContent).toContain('thermodynamics');
+    expect(key('Tab').defaultPrevented).toBe(true);
+    expect(nativeInsert).toHaveBeenCalledWith('insertText', false, 'odynamics');
+  });
   it('handles input retargeted by an open shadow root and clears when its editor blurs', async () => {
     await setup();
     const host = document.createElement('div');
