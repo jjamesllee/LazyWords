@@ -304,3 +304,7 @@ Reproduce with `python scripts/build-next-word.py corpus/sources/tatoeba-cc0.tar
 The selected practice model backs off across up to three previous words. On the same 45,822 everyday positions, the fourgram model returned 5,749 correct first choices (12.5%) and 9,305 correct top-three choices (20.3%). It offered 40 confident suggestions and got 31 right (77.5% precision at 0.09% coverage). The model asset is 312 KB and stays in the lazy Settings chunk. Python lookup averaged 19 microseconds per position.
 
 The new --technical option evaluates all 1,119 word positions after the first word in independent NASA lesson clauses, including short words. On that set frequency alone had 144 correct first choices and 195 top-three hits. The everyday trigram had 166 and 234. An experimental overlay from four separate NASA training lessons reached 189 (16.9%) and 275 (24.6%). It produced zero suggestions under the everyday confidence gate and remains a research comparison. The shared NASA parser reproduces the original prefix fixtures byte for byte.
+
+### Opera GX WordCounter repeatability, 2026-12-04, v0.10.31
+
+On Opera GX 140.0.6074.73, two of five fresh isolated runs passed draft-end and interior completion, surrounding text preservation and Undo. Two timed out at the interior suggestion and one at draft end. The interior caret assertion passed on the repeated interior failure. The draft-end timeout had confirmed authorization, editor focus and a collapsed caret at the end. This narrows the failure without establishing its cause.

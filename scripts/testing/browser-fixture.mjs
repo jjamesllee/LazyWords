@@ -1191,6 +1191,8 @@ try {
       editor.setSelectionRange(4, 4);
     })()`);
     await press(tab, 'm', 'KeyM', 77, 'm');
+    assert.deepEqual(await tab.evaluate(`[${field}.value, ${field}.selectionStart, ${field}.selectionEnd]`),
+      ['therm. The next sentence stays.', 5, 5], 'WordCounter must preserve the interior caret after typing.');
     await waitFor(() => tab.evaluate(overlay), 'WordCounter suggestion before existing punctuation');
     await press(tab, 'Tab', 'Tab', 9);
     assert.equal(await tab.evaluate(`${field}.value`), 'thermodynamics. The next sentence stays.');
