@@ -2,7 +2,7 @@
 
 Assessment date: 2026-11-24. Development build: 0.0.8. This is an engineering assessment, not a support claim.
 
-Current checkpoint: v0.10.26 verifies automatic typing again in fresh Chrome and Opera GX profiles using the Docs Tools menu. It keeps the verified pause, resume and preview opt-out behavior of the end-of-document path.
+Current checkpoint: v0.10.33 verifies automatic typing and Undo after reload in signed-out Chrome and Opera GX once Docs accessibility is re-enabled. The extension preview permission survived reload in the fixture. The signed-out Docs accessibility settings did not.
 
 ## Finding and product impact
 

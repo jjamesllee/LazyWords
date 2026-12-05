@@ -857,18 +857,17 @@ try {
     console.log({ baseline });
     if (docsAdapter) {
       assert.ok(baseline.selectedTab6 && baseline.inputFrameFocused && baseline.writableBridge);
-      let automaticInitial;
-      if (docsAuto) {
-        await enableDocsBraille(tab, point);
+      const prepareAutomaticCaret = async editorPoint => {
+        await enableDocsBraille(tab, editorPoint);
         // Navigate to the end before activating the extension, only to prepare scratch space.
         await press(tab, 'End', 'End', 35, undefined, 2);
         await delay(250);
-        automaticInitial = await tab.evaluate(readCaretMetadata);
-        assert.ok(automaticInitial.selectedTab6 && automaticInitial.inputFrameFocused);
-        if (!automaticInitial.frameSelectionHasTextAnchor) {
+        const initialCaret = await tab.evaluate(readCaretMetadata);
+        assert.ok(initialCaret.selectedTab6 && initialCaret.inputFrameFocused);
+        if (!initialCaret.frameSelectionHasTextAnchor) {
           const moved = state => state.selectedTab6 && state.inputFrameFocused && state.overlayCaretVisible
-            && (state.caretX !== automaticInitial.caretX || state.caretY !== automaticInitial.caretY);
-          assert.ok(automaticInitial.overlayCaretVisible, 'Scratch caret required before preflight typing.');
+            && (state.caretX !== initialCaret.caretX || state.caretY !== initialCaret.caretY);
+          assert.ok(initialCaret.overlayCaretVisible, 'Scratch caret required before preflight typing.');
           try {
             await typeText(tab, 'x');
             await waitFor(async () => {
@@ -881,12 +880,14 @@ try {
               await waitFor(async () => {
                 const state = await tab.evaluate(readCaretMetadata);
                 return state.selectedTab6 && state.inputFrameFocused
-                  && state.caretX === automaticInitial.caretX && state.caretY === automaticInitial.caretY;
+                  && state.caretX === initialCaret.caretX && state.caretY === initialCaret.caretY;
               }, 'Undo restored the original Docs scratch caret');
             }
           }
         }
-      }
+        return initialCaret;
+      };
+      let automaticInitial = docsAuto ? await prepareAutomaticCaret(point) : null;
       const currentAddress = new URL(await tab.evaluate('location.href'));
       assert.equal(currentAddress.origin, address.origin);
       assert.ok(currentAddress.pathname.includes(`/d/${address.pathname.split('/')[3]}/edit`));
@@ -907,12 +908,31 @@ try {
       }
       if (docsContinuous || docsAutoReload) {
         const previousContext = tab.isolatedContext(topFrameId);
+        const beforeReload = await tab.evaluate('performance.timeOrigin');
         await tab.send('Page.reload');
         await waitFor(async () => {
-          const contextId = tab.isolatedContext(topFrameId);
-          if (!contextId || contextId === previousContext) return false;
+          const current = await tab.send('Page.getFrameTree').catch(() => null);
+          const frameId = current?.frameTree.frame.id;
+          const contextId = frameId && tab.isolatedContext(frameId);
+          if (!contextId) return false;
+          const afterReload = await tab.evaluate('performance.timeOrigin').catch(() => null);
+          if (afterReload === null || afterReload === beforeReload) return false;
           return tab.evaluate('typeof globalThis.__lazywordsStart === "function"', contextId).catch(() => false);
-        }, 'Docs preview on reload', 15000);
+        }, 'Docs preview on reload', 20000).catch(async error => {
+          const [page, registrations, targets] = await Promise.allSettled([
+            tab.evaluate(`({reloaded: performance.timeOrigin !== ${beforeReload}, origin: location.origin, readiness: document.readyState})`),
+            worker.evaluate('chrome.scripting.getRegisteredContentScripts().then(entries => entries.length)'),
+            tab.send('Page.getNavigationHistory'),
+          ]);
+          console.error({
+            page: page.status === 'fulfilled' ? page.value : page.reason.message,
+            registrationCount: registrations.status === 'fulfilled' ? registrations.value : null,
+            navigationEntries: targets.status === 'fulfilled' ? targets.value.entries.length : null,
+            previousContext,
+            currentContext: tab.isolatedContext() ?? null,
+          });
+          throw error;
+        });
         await waitFor(async () => (await tab.evaluate(readCaretMetadata)).selectedTab6, 'scratch Tab 6 after reload', 15000);
         const focusPoint = automaticInitial ? { x: automaticInitial.caretX + 35, y: automaticInitial.caretY + automaticInitial.caretHeight / 2 } : point;
         await waitFor(() => tab.evaluate(`Boolean(document.elementFromPoint(${focusPoint.x}, ${focusPoint.y})?.closest('.kix-appview-editor'))`), 'scratch editor visible after reload');
@@ -923,12 +943,13 @@ try {
           const reopened = await tab.evaluate(readCaretMetadata);
           console.log({ settingsAfterReload: reopened.accessibilityMenuVisible, textCaretAfterReload: reopened.frameSelectionHasTextAnchor });
           if (!reopened.frameSelectionHasTextAnchor) {
-            console.log('This disposable profile did not retain Docs Braille mode. No scratch edit attempted after reload.');
-            return;
+            automaticInitial = await prepareAutomaticCaret(focusPoint);
+            console.log('Re-established the Docs accessibility caret after reload.');
+          } else {
+            assert.ok(reopened.selectedTab6 && reopened.frameSelectionHasTextAnchor
+              && reopened.caretX === automaticInitial.caretX && reopened.caretY === automaticInitial.caretY,
+            'The accessible scratch caret must remain at the original position after a reload.');
           }
-          assert.ok(reopened.selectedTab6 && reopened.frameSelectionHasTextAnchor
-            && reopened.caretX === automaticInitial.caretX && reopened.caretY === automaticInitial.caretY,
-          'The accessible scratch caret must remain at the original position after a reload.');
         }
       }
       await delay(350);

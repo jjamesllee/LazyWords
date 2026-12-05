@@ -312,3 +312,7 @@ On Opera GX 140.0.6074.73, two of five fresh isolated runs passed draft-end and 
 ### Initial page lifecycle, 2026-12-04, v0.10.32
 
 A failing Opera GX WordCounter run showed a controller restart after the interior text input and before the pending suggestion. Initial pageshow no longer restarts an injected controller. Restoring a page from the back-forward cache still restarts it. The regression dispatches a late initial pageshow while a suggestion is pending. Five fresh isolated Opera GX runs passed both WordCounter boundaries and exact Undo after the change. The fixture logs bounded event metadata on failure.
+
+### Google Docs recovery after reload, 2026-12-05, v0.10.33
+
+The isolated --docs-auto-reload fixture confirms a new document time origin before inspecting the extension controller, so reused DevTools context IDs do not block the check. Chrome for Testing 158.0.8127.88 and Opera GX 140.0.6074.73 both reloaded Tab 6 and lost the signed-out Docs accessibility settings. After explicitly re-enabling them in Tools, both passed automatic suggestions, exact suffix insertion, preservation of right-hand text, mid-word suppression and native Undo. Scratch edits were undone. Signed-in settings persistence remains unverified.
