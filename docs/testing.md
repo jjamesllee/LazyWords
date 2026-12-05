@@ -308,3 +308,7 @@ The new --technical option evaluates all 1,119 word positions after the first wo
 ### Opera GX WordCounter repeatability, 2026-12-04, v0.10.31
 
 On Opera GX 140.0.6074.73, two of five fresh isolated runs passed draft-end and interior completion, surrounding text preservation and Undo. Two timed out at the interior suggestion and one at draft end. The interior caret assertion passed on the repeated interior failure. The draft-end timeout had confirmed authorization, editor focus and a collapsed caret at the end. This narrows the failure without establishing its cause.
+
+### Initial page lifecycle, 2026-12-04, v0.10.32
+
+A failing Opera GX WordCounter run showed a controller restart after the interior text input and before the pending suggestion. Initial pageshow no longer restarts an injected controller. Restoring a page from the back-forward cache still restarts it. The regression dispatches a late initial pageshow while a suggestion is pending. Five fresh isolated Opera GX runs passed both WordCounter boundaries and exact Undo after the change. The fixture logs bounded event metadata on failure.

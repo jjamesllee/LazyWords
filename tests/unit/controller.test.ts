@@ -37,6 +37,14 @@ beforeEach(() => {
 });
 afterEach(() => { messageListeners.forEach(fn => fn({ type: 'lazywords:stop' })); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 describe('website keyboard controller with a DOM', () => {
+  it('keeps the pending suggestion when the initial pageshow arrives after typing', async () => {
+    const input = await setup();
+    const pending = type(input, 'therm');
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }));
+    await pending;
+    expect(overlay()).not.toBeNull();
+  });
+
   it('reads eligible text for learning without ranking each keystroke before the debounce', async () => {
     const completion = await import('../../src/prediction/completion');
     const rank = vi.spyOn(completion, 'completionsAt');

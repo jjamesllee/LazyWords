@@ -1162,12 +1162,32 @@ try {
     await waitFor(() => tab.evaluate(`location.origin === ${JSON.stringify(wordCounter)} && ${field}?.clientWidth > 0`), 'WordCounter writing field', 20000);
     await delay(500);
     assert.equal(await tab.evaluate(`${field}.value`), '', 'Expected a blank editor in the disposable profile.');
+    await tab.evaluate(`(() => {
+      const trace = window.lazywordsFixtureTrace = [];
+      const record = (type, target) => {
+        if (trace.length === 40) trace.shift();
+        trace.push([Math.round(performance.now()), type, target === ${field}, document.activeElement === ${field}]);
+      };
+      for (const type of ['input', 'blur', 'visibilitychange', 'scroll', 'selectionchange']) {
+        document.addEventListener(type, event => record(type === 'input' ? type + ':' + event.inputType : type, event.target), true);
+      }
+      window.addEventListener('resize', event => record('resize', event.target));
+      window.addEventListener('pageshow', event => record('pageshow:' + event.persisted, event.target));
+      const overlayNode = node => node instanceof HTMLDivElement && node.getAttribute('aria-hidden') === 'true';
+      new MutationObserver(records => {
+        for (const recordChange of records) {
+          if ([...recordChange.addedNodes].some(overlayNode)) record('show');
+          if ([...recordChange.removedNodes].some(overlayNode)) record('hide');
+        }
+      }).observe(document.documentElement, {childList: true});
+    })()`);
     await tab.evaluate(`${field}.focus()`);
     assert.equal(await tab.evaluate(`document.activeElement === ${field}`), true);
     await typeText(tab, 'therm');
     assert.equal(await tab.evaluate(`${field}.value`), 'therm');
     try { await waitFor(() => tab.evaluate(overlay), 'WordCounter suggestion'); }
     catch (error) {
+      console.error(await tab.evaluate('window.lazywordsFixtureTrace'));
       console.error({ authorized: await tab.evaluate('chrome.runtime.sendMessage({ type: "lazywords:authorize" })', contextId) });
       console.error(await tab.evaluate(`(() => {
         const field = ${field};
@@ -1193,7 +1213,10 @@ try {
     await press(tab, 'm', 'KeyM', 77, 'm');
     assert.deepEqual(await tab.evaluate(`[${field}.value, ${field}.selectionStart, ${field}.selectionEnd]`),
       ['therm. The next sentence stays.', 5, 5], 'WordCounter must preserve the interior caret after typing.');
-    await waitFor(() => tab.evaluate(overlay), 'WordCounter suggestion before existing punctuation');
+    await waitFor(() => tab.evaluate(overlay), 'WordCounter suggestion before existing punctuation').catch(async error => {
+      console.error(await tab.evaluate('window.lazywordsFixtureTrace'));
+      throw error;
+    });
     await press(tab, 'Tab', 'Tab', 9);
     assert.equal(await tab.evaluate(`${field}.value`), 'thermodynamics. The next sentence stays.');
     await press(tab, 'z', 'KeyZ', 90, undefined, 2);

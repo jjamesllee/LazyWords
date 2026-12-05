@@ -337,6 +337,6 @@ else {
     window.addEventListener('resize', updateSuggestionPlacement, options);
     window.addEventListener('pagehide', stop, options);
   }
-  window.addEventListener('pageshow', () => { void start(); });
+  window.addEventListener('pageshow', event => { if (event.persisted) void start(); });
   void start();
 }

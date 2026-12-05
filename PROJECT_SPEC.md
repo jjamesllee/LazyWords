@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Product | LazyWords (formerly IntelliType in the initial outline) |
-| Document revision | 0.91 |
+| Document revision | 0.92 |
 | Last updated | 2026-12-04 |
-| Status | v0.10.31 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
+| Status | v0.10.32 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
 | Target | Chrome and Opera/Opera GX desktop, Manifest V3 |
 | Source | Original user-provided extension outline |
 
@@ -438,6 +438,7 @@ When publishing is authorized, archive the preceding verified build in a separat
 
 | Revision | Date | Summary |
 |---|---|---|
+| 0.92 | 2026-12-04 | Preserved pending completions through the initial pageshow while retaining cached page restoration. Five fresh live Opera GX WordCounter runs passed. |
 | 0.91 | 2026-12-04 | Reproduced intermittent live WordCounter suggestion loss in Opera GX 140. Added an interior caret assertion to distinguish missing suggestions from caret movement. |
 | 0.90 | 2026-12-01 | Extended the Settings practice model to three preceding words and evaluated full technical-text continuations. Site next-word rollout remains open. |
 | 0.89 | 2026-12-01 | Added an offline next-word experiment with independent evaluation and explicit in-memory learning in Settings practice. Website deployment remains gated on accuracy and coverage. |
