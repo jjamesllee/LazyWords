@@ -40,17 +40,18 @@ def examples(archive):
                     yield int.from_bytes(digest[:4], "big") % 10, words
 
 
-def compact(rows, limit, floor):
+def compact(rows, limit, floor, follower_limit=lambda total: MAX_CANDIDATES):
     def key(item):
         context, counts = item
         return -counts.total(), context
 
     result = {}
     for context, counts in sorted(rows.items(), key=key):
-        candidates = sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:MAX_CANDIDATES]
+        total = counts.total()
+        candidates = sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:follower_limit(total)]
         candidates = [pair for pair in candidates if pair[1] >= floor]
         if candidates:
-            result[context] = (counts.total(), candidates)
+            result[context] = (total, candidates)
         if len(result) == limit:
             break
     return result
@@ -296,7 +297,7 @@ def technical_probe(model):
     }
 
 
-def main(archive, probe_neural=False, probe_technical=False, probe_weights=False, probe_confidence=False):
+def main(archive, probe_neural=False, probe_technical=False, probe_weights=False, probe_confidence=False, probe_capacity=False):
     unigram = Counter()
     bigram, trigram = defaultdict(Counter), defaultdict(Counter)
     fourgram = defaultdict(Counter)
@@ -371,6 +372,27 @@ def main(archive, probe_neural=False, probe_technical=False, probe_weights=False
     practice["initial"] = {**compact(initial[0], 1200, 2), **compact(initial[1], 2800, 2)}
     report["practiceInitialCalibration"] = evaluate(practice, calibration, 4, gated=True, priors=PRACTICE_PRIORS)
     report["practiceInitialTest"] = evaluate(practice, test, 4, gated=True, priors=PRACTICE_PRIORS)
+    if probe_capacity:
+        profiles = (
+            ("shipped", lambda total: MAX_CANDIDATES),
+            ("balanced", lambda total: 24 if total >= 100 else 12 if total >= 24 else 8),
+            ("wide", lambda total: 32),
+        )
+        variants = {}
+        for name, follower_limit in profiles:
+            variants[name] = {
+                **practice,
+                "bigrams": compact(bigram, 5000, 2, follower_limit),
+                "trigrams": compact(trigram, 26000, 2, follower_limit),
+                "fourgrams": compact(fourgram, 26000, 2, follower_limit),
+                "initial": {**compact(initial[0], 1200, 2, follower_limit), **compact(initial[1], 2800, 2, follower_limit)},
+            }
+        scores = {name: evaluate(variant, calibration, 4, gated=True, priors=PRACTICE_PRIORS) for name, variant in variants.items()}
+        selected = max(scores, key=lambda name: (scores[name]["top1"], scores[name]["top3"]))
+        candidate = variants[selected]
+        report["capacityProbe"] = {"calibration": scores, "selected": selected,
+                                   "bytes": len(json.dumps(candidate, separators=(",", ":"))),
+                                   "test": evaluate(candidate, test, 4, gated=True, priors=PRACTICE_PRIORS)}
     if probe_confidence:
         report["confidenceProbe"] = confidence_probe(practice, calibration, test)
     if probe_weights:
@@ -382,7 +404,7 @@ def main(archive, probe_neural=False, probe_technical=False, probe_weights=False
         report["everydaySelectedWeights"] = evaluate(extended, test, 4, priors=selected)
         report["technicalSelectedWeights"] = evaluate(extended, technical, 4, priors=selected)
     print(json.dumps(report, indent=2))
-    if probe_weights or probe_confidence:
+    if probe_weights or probe_confidence or probe_capacity:
         return
     output = ROOT / "src/prediction/next-word-model.json"
     output.write_text(json.dumps(practice, separators=(",", ":")) + "\n", encoding="utf8")
@@ -390,4 +412,4 @@ def main(archive, probe_neural=False, probe_technical=False, probe_weights=False
 
 if __name__ == "__main__":
     main(Path(sys.argv[1]), "--neural" in sys.argv[2:], "--technical" in sys.argv[2:],
-         "--weights" in sys.argv[2:], "--confidence" in sys.argv[2:])
+         "--weights" in sys.argv[2:], "--confidence" in sys.argv[2:], "--capacity" in sys.argv[2:])

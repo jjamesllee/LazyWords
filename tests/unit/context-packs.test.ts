@@ -14,8 +14,12 @@ describe('bounded local context', () => {
     expect(precedingWords('one two three four ', 19)).toEqual(['two', 'three', 'four']);
     expect(precedingWords('natural. ', 9)).toEqual([]); expect(precedingWords('natural\n', 8)).toEqual([]);
     expect(precedingWords('https://natural ', 16)).toEqual([]);
+    expect(precedingWords('note (item-42) the ambient ', 27)).toEqual(['the', 'ambient']);
+    expect(precedingWords('report_id ', 10)).toEqual([]);
     expect(precedingWords('I don’t really ', 15)).toEqual(['i', "don't", 'really']);
     expect(precedingWords('x'.repeat(260) + ' natural ', 269)).toEqual(['natural']);
+    const clippedIdentifier = 'prefix_9' + 'x'.repeat(247) + ' natural ';
+    expect(precedingWords(clippedIdentifier, clippedIdentifier.length)).toEqual(['natural']);
     expect(contextBoosts(['x', 'results', 'were']).get('consistent')).toBe(130);
     expect(contextBoosts(['a','b','c','d']).size).toBe(0);
   });

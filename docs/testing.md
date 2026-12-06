@@ -390,3 +390,12 @@ An independent transfer check used 1,000 sampled prefixes each from Chesterton, 
 All 260 automated checks passed. Opera GX passed the installed suite on its first run. Chrome initially missed one rich-text acceptance, then passed a fresh isolated rerun. The index changes ranking lookup for prefixes through three characters, while the missed acceptance had a six-letter prefix.
 
 The offline learned reranker combines n-gram counts, normalized probabilities, and clause position. Its best tested form, trained as an adjustment to the baseline, returned 6,935 first choices and 10,727 top-three matches against 6,941 and 10,728 for the installed practice model. The candidate pool included the correct word on 17,550 of 45,822 test positions. Candidate coverage is the larger measured constraint here. Run `python -B scripts/probe-learned-reranker.py corpus/sources/tatoeba-cc0.tar.bz2` with NumPy to reproduce both versions. Neither changes the browser model.
+
+### Context recovery and candidate coverage, 2026-12-06, v0.10.44
+
+Autocomplete keeps ordinary words after a date, identifier, or symbol earlier in the current sentence. Context extraction excludes partial identifiers at the bounded read boundary and still resets at sentence punctuation and newlines.
+
+- `python -B scripts/build-next-word.py corpus/sources/tatoeba-cc0.tar.bz2 --capacity` compares larger continuation lists for each context. The wider choice grew the model to 1.13 MB, dropped one first-choice match, and gained two top-three matches across 45,822 positions. The installed follower limit remains eight.
+- `python -B scripts/probe-mixed-next-word.py corpus/sources/gutenberg corpus/sources/tatoeba-cc0.tar.bz2` compares a separate literary overlay. At 12.5% blend, the 92 KB variant increased held-out first choices from 2,934 to 2,981 out of 30,000 written positions and from 6,941 to 6,965 in conversation. A 50% blend of the larger variant helped literary text but lowered conversational first-choice accuracy. The overlays remain research variants.
+
+Chrome and Opera GX passed contextual autocomplete after a date, acceptance and Undo, along with Writebox Text and Visual, WordCounter, and the public rich-text sandbox. The full automated suite passed 261 checks. The whole-word model regenerated to identical bytes.

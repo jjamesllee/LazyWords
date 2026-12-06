@@ -25,9 +25,10 @@ export function precedingWords(value: string, prefixStart: number): string[] {
   const start = Math.max(0, prefixStart - 256);
   const left = value.slice(start, prefixStart);
   const sentence = left.split(/[.!?;\r\n]/u).at(-1) ?? '';
-  if (!/^[\p{L}\p{M}\s,'’]*$/u.test(sentence)) return [];
-  const tokens = [...sentence.matchAll(/[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*/gu)];
-  if (start > 0 && sentence === left && tokens[0]?.index === 0 && /[\p{L}\p{M}'’]$/u.test(value.slice(Math.max(0, start - 2), start))) {
+  // A date, identifier or symbol earlier in the sentence should not discard later ordinary words.
+  const trailingWords = /(?:^|\s)([\p{L}\p{M}\s,'’]+)$/u.exec(sentence)?.[1] ?? '';
+  const tokens = [...trailingWords.matchAll(/[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*/gu)];
+  if (start > 0 && trailingWords === left && tokens[0]?.index === 0 && /[^\s,.!?;]$/u.test(value.slice(Math.max(0, start - 2), start))) {
     tokens.shift();
   }
   return tokens.slice(-3).map(([word]) => word.replaceAll('’', "'").normalize('NFC').toLowerCase());

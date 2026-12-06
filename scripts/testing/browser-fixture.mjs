@@ -362,13 +362,13 @@ async function verifyLifecycle(browser, worker) {
   await press(tabs[0], 'z', 'KeyZ', 90, undefined, 2);
   assert.equal(await tabs[0].evaluate(inputValue), 'ter');
   await typePrefix(tabs[0], '');
-  await tabs[0].send('Input.insertText', { text: 'I don’t know but I ate an ' });
+  await tabs[0].send('Input.insertText', { text: 'In 2026 I don’t know but I ate an ' });
   await typeText(tabs[0], 'app');
   await waitFor(() => tabs[0].evaluate(overlay), 'contextual completion after a contraction');
   await press(tabs[0], 'Tab', 'Tab', 9);
-  assert.equal(await tabs[0].evaluate(inputValue), 'I don’t know but I ate an apple');
+  assert.equal(await tabs[0].evaluate(inputValue), 'In 2026 I don’t know but I ate an apple');
   await press(tabs[0], 'z', 'KeyZ', 90, undefined, 2);
-  assert.equal(await tabs[0].evaluate(inputValue), 'I don’t know but I ate an app');
+  assert.equal(await tabs[0].evaluate(inputValue), 'In 2026 I don’t know but I ate an app');
   await setSite({ enabled: true, paused: true });
   await waitFor(async () => (await stored()).length === 0, 'pause unregistration');
   await typePrefix(tabs[0]);

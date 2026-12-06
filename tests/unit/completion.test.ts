@@ -25,4 +25,8 @@ describe('completion snapshots', () => {
     const draft = 'I don’t know, but I ate an app';
     expect(completionsAt(draft, draft.length, draft.length)[0]).toEqual({ caret: draft.length, prefix: 'app', suffix: 'le' });
   });
+  it('uses ordinary context after a date earlier in the same draft', () => {
+    const draft = 'In 2026 I ate an app';
+    expect(completionsAt(draft, draft.length, draft.length)[0]?.suffix).toBe('le');
+  });
 });

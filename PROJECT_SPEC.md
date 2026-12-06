@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Product | LazyWords (formerly IntelliType in the initial outline) |
-| Document revision | 0.103 |
+| Document revision | 0.104 |
 | Last updated | 2026-12-06 |
-| Status | v0.10.43 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Google Docs and representative live editor acceptance remain production release gates. |
+| Status | v0.10.44 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Google Docs and representative live editor acceptance remain production release gates. |
 | Target | Chrome and Opera/Opera GX desktop, Manifest V3 |
 | Source | Original user-provided extension outline |
 
@@ -46,7 +46,7 @@ Priority levels: **P0** = release-critical; **P1** = high priority; **P2** = lat
 
 ### 2.2 Context (P1)
 
-- F-07: Use the previous one to three words when locally available and permitted. Retain contractions as single words and normalize curly apostrophes for matching. Fall back to prefix frequency when context is unavailable.
+- F-07: Use the previous one to three words when locally available and permitted. Retain contractions as single words and normalize curly apostrophes for matching. Preserve a trailing run of ordinary words after numbers or symbols, while excluding fragments of identifiers. Fall back to prefix frequency when context is unavailable.
 - F-08: Prefer repeated technical vocabulary in the current writing session, e.g. `ise` → `isentropic` in thermodynamics writing. Document/session frequency is bounded and ephemeral; do not persist raw document text.
 - F-09: Example contextual ranking: natural `con` → convection; results were `con` → consistent; components were `con` → connected; terms and `con` → conditions.
 
@@ -438,6 +438,7 @@ When publishing is authorized, archive the preceding verified build in a separat
 
 | Revision | Date | Summary |
 |---|---|---|
+| 0.104 | 2026-12-06 | Preserved ordinary ranking context after dates and symbols. Tested larger follower lists and mixed literary training as offline alternatives. |
 | 0.103 | 2026-12-06 | Precomputed exact high-traffic short-prefix expansion lookups. Reduced warm lookup p95 while preserving progressive completion rankings. |
 | 0.102 | 2026-12-06 | Made explicit next-word practice learning respond to changed preferences through bounded competing evidence. Practice remains local and ephemeral. |
 | 0.101 | 2026-12-06 | Extended contextual frequency ranking to the default three-letter trigger with an editorial alternative. Held-out first choices improved in everyday, literary, and technical text without sacrificing technical top-three coverage. |
