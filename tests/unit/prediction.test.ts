@@ -35,6 +35,13 @@ describe('local prefix prediction', () => {
     expect(predictWord('temp', { minimumPrefixLength: 5 })).toBeNull();
     expect(predictWord('temp', { minimumPrefixLength: 0 })).toBeNull();
   });
+  it('balances frequency and domain evidence on one- and two-letter prefixes', () => {
+    const early = { minimumPrefixLength: 2 };
+    expect(predictWords('te', early).map(item => item.word)).toContain('team');
+    expect(predictWords('te', { ...early, measuredFrequency: false }).map(item => item.word)).not.toContain('team');
+    expect(predictWords('co', { ...early, context: ['natural'] })[0]?.word).toBe('convection');
+    expect(predictWords('te', { ...early, customWords: [{ word: 'testword', protected: false }] })[0]?.word).toBe('testword');
+  });
   it('supports unicode letters without altering the prefix', () => {
     const index = new PrefixIndex([{ word: 'café', weight: 100 }]);
     expect(predictWord('caf', {}, index)).toMatchObject({ word: 'café', suffix: 'é' });

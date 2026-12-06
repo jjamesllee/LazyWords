@@ -146,9 +146,10 @@ export function predictWords(prefix: string, options: PredictionOptions = {}, in
     boosts = combined;
   }
   const measured = measuredBandsReady && options.measuredFrequency !== false;
+  const shortPrefix = measured && !index && lower.length <= 2;
   const frequencies = options.contextAware === false ? undefined : options.sessionFrequency;
   const candidates = new Map((found?.candidates ?? []).map(candidate => [candidate.word, candidate]));
-  if (!index && (candidates.size < 3 || [...candidates.values()].some(candidate => candidate.weight <= 40.94))) {
+  if (!index && (shortPrefix || candidates.size < 3 || [...candidates.values()].some(candidate => candidate.weight <= 40.94))) {
     for (const candidate of expandedCandidates(lower, measured)) {
       if (!candidates.has(candidate.word)) candidates.set(candidate.word, candidate);
     }
@@ -163,10 +164,12 @@ export function predictWords(prefix: string, options: PredictionOptions = {}, in
       if (candidate) candidates.set(word, candidate);
     }
   }
+  const customCandidates = shortPrefix ? new Set<string>() : undefined;
   for (const { word } of options.customWords?.slice(0, MAX_CUSTOM_WORDS) ?? []) {
     if (word.startsWith(lower) && word.length > lower.length) {
       const existing = candidates.get(word) ?? vocabulary.candidate(word);
       candidates.set(word, { word, weight: Math.max(125, existing?.weight ?? 0) });
+      customCandidates?.add(word);
     }
   }
   return [...candidates.values()].filter(candidate => candidate.weight >= 40).map(candidate => {
@@ -175,7 +178,14 @@ export function predictWords(prefix: string, options: PredictionOptions = {}, in
     const session = Number.isFinite(frequency) && frequency > 0 ? Math.min(6, frequency * 1.5) : 0;
     const learned = options.learnedBoosts?.get(candidate.word) ?? 0;
     const adjustment = Number.isFinite(learned) ? Math.max(-30, Math.min(48, learned)) : 0;
-    return { word: prefix + suffix, suffix, score: candidate.weight + (boosts.get(candidate.word) ?? 0) + session + adjustment };
+    let weight = candidate.weight;
+    if (shortPrefix && !customCandidates?.has(candidate.word)) {
+      // Put editorial and measured frequency on comparable scales for ambiguous short prefixes.
+      const editorial = candidate.weight > 41 ? (candidate.weight - 40) / 4 : 0;
+      const measuredWeight = candidate.weight > 41 ? expandedCandidate(candidate.word, measured)?.weight ?? 40 : candidate.weight;
+      weight = 40 + editorial + (measuredWeight - 40) * 12;
+    }
+    return { word: prefix + suffix, suffix, score: weight + (boosts.get(candidate.word) ?? 0) + session + adjustment };
   }).sort((a, b) => b.score - a.score || (a.word < b.word ? -1 : a.word > b.word ? 1 : 0)).slice(0, 3);
 }
 

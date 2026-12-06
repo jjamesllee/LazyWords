@@ -341,6 +341,13 @@ async function verifyLifecycle(browser, worker) {
     assert.equal(await tabs[0].evaluate(overlay), false, 'completion stays hidden below the configured threshold');
     await typeText(tabs[0], 'tem'[count - 1]);
     await waitFor(() => tabs[0].evaluate(overlay), 'website completion at ' + count + ' typed letters');
+    if (count === 2) {
+      await press(tabs[0], ']', 'BracketRight', 221, undefined, 1);
+      await press(tabs[0], 'Tab', 'Tab', 9);
+      assert.equal(await tabs[0].evaluate(inputValue), 'team');
+      await press(tabs[0], 'z', 'KeyZ', 90, undefined, 2);
+      assert.equal(await tabs[0].evaluate(inputValue), 'te');
+    }
   }
   await typePrefix(tabs[0], '');
   await tabs[0].send('Input.insertText', { text: 'I don’t know but I ate an ' });

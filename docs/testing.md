@@ -354,3 +354,14 @@ Chrome and Opera GX passed offline practice and installed website completion aft
 The practice engine adds a position-specific continuation signal when the input exposes the full beginning of a clause and one or two complete words. The matching fragment stays in Settings memory. On 45,822 held-out positions, first choices rose from 6,787 to 6,941 (15.1%), and top-three matches rose from 10,570 to 10,728 (23.4%). The high-confidence gate held at 31 correct out of 40. Evidence for broader deployment remains open.
 
 The built practice model is in a separate roughly 1.02 MB JavaScript chunk. Chrome and Opera GX verified that opening Predictions does not request that chunk. Opening the next-word section loaded it, applied the clause-start ranking to a live phrase, and preserved session-only practice learning. All 256 automated checks passed.
+
+### One- and two-letter autocomplete ranking, 2026-12-06, v0.10.40
+
+Website autocomplete now blends measured word frequency with editorial priority for very short prefixes. Context, saved hints, and custom-word support remain available. The comparison selected weights on half of the everyday fixture and measured the other half plus independent literary and technical fixture sets.
+
+| Prefix | Everyday first / top-three, 250 cases | Literary first / top-three, 300 cases | Technical first / top-three, 180 cases |
+|---|---|---|---|
+| 1 letter | 10 / 17 → 30 / 40 | 15 / 36 → 52 / 84 | 16 / 21 → 28 / 40 |
+| 2 letters | 22 / 55 → 52 / 78 | 37 / 90 → 84 / 147 | 35 / 58 → 47 / 70 |
+
+Run `node scripts/probe-prefix-rank.mjs` to reproduce the comparison with the archived v0.10.38 ranker and current implementation. Short-prefix warm p95 was 0.86 ms at one letter and 0.48 ms at two in the Node corpus workload. Chrome and Opera GX passed live cycling from `te` to `team`, acceptance, and native Undo in an authorized installed fixture. All 257 automated checks passed.

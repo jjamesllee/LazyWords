@@ -103,6 +103,19 @@ const technicalHoldout = evaluateCorpus(technicalSample.cases);
 const everydaySample = JSON.parse(await readFile(new URL('../tests/fixtures/everyday-holdout.json', import.meta.url), 'utf8'));
 const everydayHoldout = evaluateCorpus(everydaySample);
 const diagnosticHoldout = diagnosticPath ? evaluateCorpus(JSON.parse(await readFile(diagnosticPath, 'utf8'))) : undefined;
+const shortPrefixP95Ms = Object.fromEntries([1, 2].map(width => {
+  const prefixes = [...new Set(everydaySample.map(row => row.prefix.slice(0, width)))];
+  const timings = [];
+  for (let round = 0; round < 30; round++) {
+    for (const prefix of prefixes) {
+      const tick = performance.now();
+      predictWords(prefix, { minimumPrefixLength: width });
+      timings.push(performance.now() - tick);
+    }
+  }
+  timings.sort((a, b) => a - b);
+  return [width, Number(timings[Math.floor((timings.length - 1) * .95)].toFixed(5))];
+}));
 
 console.log(JSON.stringify({
   node: process.version,
@@ -117,6 +130,7 @@ console.log(JSON.stringify({
   heapDeltaAfterImportBytes: imported - before,
   heapDeltaAfterFirstLookupBytes: indexed - before,
   warmLookupMs: { p50: percentile(.5), p95: percentile(.95), p99: percentile(.99) },
+  shortPrefixP95Ms,
   samples: samples.length,
   quality,
   literaryHoldout,

@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Product | LazyWords (formerly IntelliType in the initial outline) |
-| Document revision | 0.99 |
+| Document revision | 0.100 |
 | Last updated | 2026-12-06 |
-| Status | v0.10.39 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Google Docs and representative live editor acceptance remain production release gates. |
+| Status | v0.10.40 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Google Docs and representative live editor acceptance remain production release gates. |
 | Target | Chrome and Opera/Opera GX desktop, Manifest V3 |
 | Source | Original user-provided extension outline |
 
@@ -28,7 +28,7 @@ Priority levels: **P0** = release-critical; **P1** = high priority; **P2** = lat
 - F-01: Recognize the partial word immediately before the collapsed caret, respecting token boundaries, case, Unicode, and editor capability. The default minimum is three letters. Prediction settings offers one, two or three letters and preserves a previously saved higher threshold.
 - F-02: Retrieve matching words and present only the remaining suffix, not duplicate the typed prefix. Example: `temp` + `erature`, `thermod` + `ynamics`, `experim` + `ent`, `manuf` + `acturing`, `effic` + `iency`.
 - F-03: Render one contiguous ghost suffix at a time, with no separator/space added between prefix and suffix. Show up to three full word completions in a compact single horizontal row just below the current word; highlight the selected alternative. Use 11px flyout type, roughly 30px panel height and no numbered rows or footer; keep keyboard help in the tooltip and editor instructions. Retain up to three distinct, ranked word completions for manual cycling. Show only eligible longer words (current editorial weight floor 40), valid for the current caret/editor. Rank by local dictionary weight and deterministic alphabetical tie-break; this is not an empirical frequency/probability claim. The standalone single-choice prediction API retains its conservative ambiguity margin.
-- F-03a: A complete word can still be a prefix of a longer suggestion (for example, the to then). Never suggest an empty suffix. Keep the default three-letter minimum and explicit acceptance.
+- F-03a: A complete word can still be a prefix of a longer suggestion (for example, the to then). Never suggest an empty suffix. Keep the default three-letter minimum and explicit acceptance. When suggestions are enabled after one or two letters, balance measured frequency with editorial priorities and contextual evidence.
 - F-04: Never insert text until acceptance. Use the existing word flyout alone when an inline suffix would cover text already to the right of the caret. Insert only the suffix as one logical undoable action; preserve selection, surrounding content, formatting, capitalization, and existing editor behavior. Optional trailing space is disabled by default.
 - F-05: Recalculate on ordinary text input and Backspace. Clear on blur, selection changes, caret navigation, composition, dismissal, editor removal, permission removal, disabled state, or stale prediction.
 - F-06: Avoid accidental completion in mid-word edits: suppress when right-hand context makes inserting the suffix ambiguous; never silently overwrite existing text.
@@ -438,6 +438,7 @@ When publishing is authorized, archive the preceding verified build in a separat
 
 | Revision | Date | Summary |
 |---|---|---|
+| 0.100 | 2026-12-06 | Balanced measured frequency with editorial priorities for one- and two-letter website completions after separate calibration and literary, everyday, and technical checks. |
 | 0.99 | 2026-12-06 | Added clause-start ranking to the offline whole-word practice model. The held-out test reached 6,941 first choices out of 45,822. The model loads only when the separate preview is opened. |
 | 0.98 | 2026-12-06 | Improved typed completion after contractions and widened repeated phrase coverage in offline whole-word practice. Evaluated longer and skip contexts against held-out text before selecting wider tables. |
 | 0.97 | 2026-12-06 | Added a one-, two-, or three-letter autocomplete threshold and support for eligible Google Docs prefixes split across formatting spans. |
