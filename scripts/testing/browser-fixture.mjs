@@ -746,7 +746,8 @@ const docsInsertion = process.argv[3] === '--docs-insertion';
 const docsContinuous = process.argv[3] === '--docs-continuous';
 const docsAutoReload = process.argv[3] === '--docs-auto-reload';
 const docsPunctuation = process.argv[3] === '--docs-punctuation';
-const docsAuto = process.argv[3] === '--docs-auto' || docsAutoReload || docsPunctuation;
+const docsLayout = process.argv[3] === '--docs-layout';
+const docsAuto = process.argv[3] === '--docs-auto' || docsAutoReload || docsPunctuation || docsLayout;
 const docsAdapter = process.argv[3] === '--docs-adapter' || docsContinuous || docsAuto;
 const docsProbe = process.argv[3] === '--docs-probe' || docsScreenReader || docsInsertion || docsAdapter;
 if (process.argv[3] && !liveWordCounter && !liveRichText && !liveWritebox && !nextWordPreview && !nativeConsent && !docsProbe && !accessRequest && !frameEditors) throw new Error('Unknown browser fixture mode.');
@@ -1045,6 +1046,30 @@ try {
             return s.anchorNode.substringData(start, s.anchorOffset - start) === ${JSON.stringify(left)}
               && s.anchorNode.substringData(s.anchorOffset, ${right.length}) === ${JSON.stringify(right)};
           })()`);
+          if (docsLayout) {
+            const boldState = `document.querySelector('#boldButton, [role=button][aria-label^="Bold"]')?.getAttribute('aria-pressed')`;
+            const before = await tab.evaluate(boldState);
+            assert.ok(before === 'true' || before === 'false', 'Docs must expose the Bold control.');
+            if (before === 'true') await press(tab, 'b', 'KeyB', 66, undefined, 2);
+            await typeText(tab, ' sample'.repeat(27) + ' ');
+            await press(tab, 'b', 'KeyB', 66, undefined, 2);
+            await waitFor(async () => await tab.evaluate(boldState) === 'true', 'Docs bold formatting for the prefix');
+            await typeText(tab, 'therm');
+            const wrapped = await tab.evaluate(readCaretMetadata);
+            assert.ok(wrapped.selectedTab6 && wrapped.inputFrameFocused && wrapped.caretY > initial.caretY,
+              'The scratch word must be on a visually wrapped line.');
+            await waitFor(() => tab.evaluate(overlay), 'automatic Docs suggestion for a wrapped bold prefix');
+            await press(tab, 'Tab', 'Tab', 9);
+            await waitFor(() => boundary('thermodynamics', ''), 'exact suffix on a wrapped line');
+            for (let index = 0; index < 'odynamics'.length; index++) {
+              await press(tab, 'ArrowLeft', 'ArrowLeft', 37, undefined, 8);
+            }
+            await waitFor(async () => await tab.evaluate(boldState) === 'true', 'only the inserted suffix retains bold');
+            await press(tab, 'ArrowRight', 'ArrowRight', 39);
+            await press(tab, 'z', 'KeyZ', 90, undefined, 2);
+            await waitFor(() => boundary('therm', ''), 'native Undo on the wrapped line');
+            console.log(version + ' passed wrapped bold Docs completion, bold suffix retention and Undo.');
+          } else {
             await typeText(tab, ' therm');
             await waitFor(() => tab.evaluate(overlay), 'automatic Docs suggestion at the end of a draft');
             await press(tab, 'Tab', 'Tab', 9);
@@ -1073,6 +1098,7 @@ try {
             await delay(150);
             assert.equal(await tab.evaluate(overlay), false, 'A non-boundary inside an existing word must not show suggestions.');
             console.log(version + ' passed automatic Docs suggestions, exact insertion, right-hand text preservation and Undo.');
+          }
           } else {
           await typeText(tab, ' therm');
           await waitFor(() => tab.evaluate(overlay), 'Docs adapter suggestion');

@@ -1,6 +1,6 @@
 # LazyWords privacy notice
 
-Development distribution. Updated November 29, 2026.
+Development distribution. Updated December 6, 2026.
 
 ## Site access
 
@@ -12,6 +12,7 @@ Automatic website access requests are off by default. If enabled, the optional b
 
 - Completion and optional autocorrection run locally. The extension uses the active prefix and limited preceding words in memory to rank suggestions.
 - The separately enabled Google Docs preview checks a bounded word prefix and neighboring characters from the active Braille caret when that mode is available. The fallback uses a short prefix from trusted keys after Ctrl+End. Neither mode reads the entire document, uses your system clipboard, or learns from Docs.
+- Next-word practice in Settings uses text entered in its own panel. Practice learning starts off and records examples only when you choose to record them. The draft and practice counts stay in memory and clear when you leave the panel.
 - Session-only learning keeps bounded word counts in memory and clears them when you leave the editor.
 - Saved learning starts off. If enabled, it stores counts for known words and bounded site totals on your device. Recognized chat pages and websites excluded under **Websites** contribute no observations. No sentences, chronological typing history, or timestamps are retained.
 - Custom words, their protection settings, and your preferences remain in local extension storage. The extension does not upload typed text or synchronize learning records.

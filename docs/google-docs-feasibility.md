@@ -2,7 +2,9 @@
 
 Assessment date: 2026-11-24. Development build: 0.0.8. This is an engineering assessment, not a support claim.
 
-Current checkpoint: v0.10.33 verifies automatic typing and Undo after reload in signed-out Chrome and Opera GX once Docs accessibility is re-enabled. The extension preview permission survived reload in the fixture. The signed-out Docs accessibility settings did not.
+Current checkpoint: v0.10.35 verifies automatic completion on a visually wrapped bold word in signed-out Chrome and Opera GX. The inserted suffix retained bold formatting and native Undo restored the typed prefix. In Chrome, switching to bold halfway through the prefix suppressed the suggestion. Signed-in accessibility persistence and wider layout coverage remain open.
+
+The v0.10.33 checkpoint verifies automatic typing and Undo after reload in signed-out Chrome and Opera GX once Docs accessibility is re-enabled. The extension preview permission survived reload in the fixture. The signed-out Docs accessibility settings did not.
 
 ## Finding and product impact
 
