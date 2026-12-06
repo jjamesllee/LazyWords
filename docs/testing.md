@@ -332,3 +332,7 @@ The installed v0.10.36 two-tab fixture passed in both browsers, including permis
 Both browsers also repeated the signed-out Tab 6 reload check with this build. Docs reset its accessibility settings in each browser. Re-enabling them restored automatic suggestions, exact insertion, preservation of following text, and native Undo.
 
 All 251 automated checks passed. The npm advisory audit reported zero vulnerabilities. The development ZIP contained the same 22 files and bytes as the build output, passed CRC checks, and returned the same SHA-256 after repackaging.
+
+### Letter threshold and mixed formatting, 2026-12-06, v0.10.37
+
+Chrome and Opera GX applied each saved letter threshold in the practice editor and updated autocomplete on an already-open authorized fixture tab. Both also verified completion and native Undo on a wrapped mixed-format word in the approved Docs scratch tab. All 253 automated checks passed, and the 22-file development ZIP matched the build output.

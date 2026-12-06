@@ -333,6 +333,15 @@ async function verifyLifecycle(browser, worker) {
     assert.equal(await tab.evaluate(inputValue), 'therm');
   }
   const heapAfter = await Promise.all(tabs.map(measureHeap));
+  for (const count of [1, 2, 3]) {
+    await setStorage(worker, { 'setting:v1:minimumPrefixLength': count });
+    await delay(250);
+    await typePrefix(tabs[0], 'tem'.slice(0, count - 1));
+    await delay(250);
+    assert.equal(await tabs[0].evaluate(overlay), false, 'completion stays hidden below the configured threshold');
+    await typeText(tabs[0], 'tem'[count - 1]);
+    await waitFor(() => tabs[0].evaluate(overlay), 'website completion at ' + count + ' typed letters');
+  }
   await setSite({ enabled: true, paused: true });
   await waitFor(async () => (await stored()).length === 0, 'pause unregistration');
   await typePrefix(tabs[0]);
@@ -712,6 +721,27 @@ async function verifySettingsTab(browser, worker) {
   await options.evaluate('document.getElementById("settings-tab-predictions").click()');
   const input = 'document.getElementById("next-word-practice")';
   await waitFor(() => options.evaluate(`Boolean(${input})`), 'next-word practice panel');
+  const minimum = 'document.querySelector("select[name=prefix]")';
+  const demo = 'document.getElementById("demo-prefix")';
+  await waitFor(() => options.evaluate(`Boolean(${minimum} && ${demo})`), 'letter threshold settings and practice input');
+  assert.deepEqual(await options.evaluate(`Array.from(${minimum}.options, option => option.value)`), ['1', '2', '3']);
+  assert.equal(await options.evaluate(`${minimum}.value`), '3');
+  for (const count of [1, 2, 3]) {
+    await options.evaluate(`${minimum}.value = '${count}'; ${minimum}.form.requestSubmit()`);
+    await waitFor(() => worker.evaluate('chrome.storage.local.get("setting:v1:minimumPrefixLength").then(values => values["setting:v1:minimumPrefixLength"] === ' + count + ')'),
+      'saved letter threshold ' + count);
+    await delay(200);
+    await options.evaluate(`${demo}.focus(); ${demo}.select()`);
+    await press(options, 'Backspace', 'Backspace', 8);
+    for (const [index, letter] of [...'tem'.slice(0, count)].entries()) {
+      await typeText(options, letter);
+      if (index + 1 < count) {
+        await delay(250);
+        assert.equal(await options.evaluate('Boolean(document.querySelector(".inline-ghost"))'), false);
+      }
+    }
+    await waitFor(() => options.evaluate('Boolean(document.querySelector(".inline-ghost"))'), 'completion at ' + count + ' typed letters');
+  }
   const panel = `${input}.closest('details')`;
   await options.evaluate(`${panel}.open = true; ${input}.focus()`);
   const replace = async text => {
@@ -747,7 +777,8 @@ const docsContinuous = process.argv[3] === '--docs-continuous';
 const docsAutoReload = process.argv[3] === '--docs-auto-reload';
 const docsPunctuation = process.argv[3] === '--docs-punctuation';
 const docsLayout = process.argv[3] === '--docs-layout';
-const docsAuto = process.argv[3] === '--docs-auto' || docsAutoReload || docsPunctuation || docsLayout;
+const docsMixed = process.argv[3] === '--docs-mixed';
+const docsAuto = process.argv[3] === '--docs-auto' || docsAutoReload || docsPunctuation || docsLayout || docsMixed;
 const docsAdapter = process.argv[3] === '--docs-adapter' || docsContinuous || docsAuto;
 const docsProbe = process.argv[3] === '--docs-probe' || docsScreenReader || docsInsertion || docsAdapter;
 if (process.argv[3] && !liveWordCounter && !liveRichText && !liveWritebox && !nextWordPreview && !nativeConsent && !docsProbe && !accessRequest && !frameEditors) throw new Error('Unknown browser fixture mode.');
@@ -1042,19 +1073,31 @@ try {
             const frame = document.querySelector('iframe.docs-texteventtarget-iframe');
             const s = frame?.contentDocument?.getSelection();
             if (!(s?.isCollapsed && s.anchorNode?.nodeType === Node.TEXT_NODE)) return false;
+            const anchor = s.anchorNode;
             const start = Math.max(0, s.anchorOffset - ${left.length});
-            return s.anchorNode.substringData(start, s.anchorOffset - start) === ${JSON.stringify(left)}
+            let actual = anchor.substringData(start, s.anchorOffset - start);
+            let run = anchor.parentElement;
+            if (${docsMixed} && run?.tagName === 'SPAN' && run.parentElement?.tagName === 'P') {
+              for (let i = 0; actual.length < ${left.length} && i < 24; i++) {
+                run = run.previousElementSibling;
+                if (run?.tagName !== 'SPAN' || run.childNodes.length !== 1 || run.firstChild?.nodeType !== 3) break;
+                const node = run.firstChild;
+                const size = Math.min(node.length, ${left.length} - actual.length);
+                actual = node.substringData(node.length - size, size) + actual;
+              }
+            }
+            return actual === ${JSON.stringify(left)}
               && s.anchorNode.substringData(s.anchorOffset, ${right.length}) === ${JSON.stringify(right)};
           })()`);
-          if (docsLayout) {
+          if (docsLayout || docsMixed) {
             const boldState = `document.querySelector('#boldButton, [role=button][aria-label^="Bold"]')?.getAttribute('aria-pressed')`;
             const before = await tab.evaluate(boldState);
             assert.ok(before === 'true' || before === 'false', 'Docs must expose the Bold control.');
             if (before === 'true') await press(tab, 'b', 'KeyB', 66, undefined, 2);
-            await typeText(tab, ' sample'.repeat(27) + ' ');
+            await typeText(tab, ' sample'.repeat(27) + (docsMixed ? ' ther' : ' '));
             await press(tab, 'b', 'KeyB', 66, undefined, 2);
             await waitFor(async () => await tab.evaluate(boldState) === 'true', 'Docs bold formatting for the prefix');
-            await typeText(tab, 'therm');
+            await typeText(tab, docsMixed ? 'm' : 'therm');
             const wrapped = await tab.evaluate(readCaretMetadata);
             assert.ok(wrapped.selectedTab6 && wrapped.inputFrameFocused && wrapped.caretY > initial.caretY,
               'The scratch word must be on a visually wrapped line.');
@@ -1068,7 +1111,7 @@ try {
             await press(tab, 'ArrowRight', 'ArrowRight', 39);
             await press(tab, 'z', 'KeyZ', 90, undefined, 2);
             await waitFor(() => boundary('therm', ''), 'native Undo on the wrapped line');
-            console.log(version + ' passed wrapped bold Docs completion, bold suffix retention and Undo.');
+            console.log(version + ' passed wrapped ' + (docsMixed ? 'mixed-format' : 'bold') + ' Docs completion, bold suffix retention and Undo.');
           } else {
             await typeText(tab, ' therm');
             await waitFor(() => tab.evaluate(overlay), 'automatic Docs suggestion at the end of a draft');

@@ -53,3 +53,29 @@ it('caps each read and skips non-collapsed selections', () => {
   selection.extend(anchor, 207);
   expect(readDocsBoundary(target, selection)).toBeNull();
 });
+
+it('reads the current word across sibling formatting runs in one Docs paragraph', () => {
+  const target = document.createElement('div');
+  target.innerHTML = '<p><span>unrelated th</span><span>er</span><span style="font-weight: bold">m</span><span> right</span></p>';
+  document.body.append(target);
+  const anchor = target.querySelectorAll('span')[2]!.firstChild as Text;
+  const selection = document.getSelection()!;
+  selection.collapse(anchor, 1);
+  expect(readDocsBoundary(target, selection)).toEqual({ anchor, offset: 1, before: ' therm', after: ' ' });
+  target.querySelectorAll('span')[3]!.textContent = 'al';
+  expect(readDocsBoundary(target, selection)).toBeNull();
+});
+
+it('rejects ambiguous markup and overlong words across Docs formatting runs', () => {
+  const target = document.createElement('div');
+  target.innerHTML = '<p><span><b>ther</b></span><span>m</span></p>';
+  document.body.append(target);
+  const [earlier, active] = target.querySelectorAll('span');
+  const selection = document.getSelection()!;
+  selection.collapse(active!.firstChild!, 1);
+  expect(readDocsBoundary(target, selection)).toBeNull();
+  earlier!.textContent = 'x'.repeat(200);
+  const read = vi.spyOn(earlier!.firstChild as Text, 'substringData');
+  expect(readDocsBoundary(target, selection)).toBeNull();
+  expect(read).toHaveBeenCalledWith(136, 64);
+});

@@ -12,6 +12,7 @@ function fixture() {
 }
 
 it('falls back on missing or corrupt earlier settings and preserves valid false and zero', () => {
+  expect(parsePredictionSettings({ 'setting:v1:minimumPrefixLength': 1 }).minimumPrefixLength).toBe(1);
   expect(parsePredictionSettings({
     'setting:v1:minimumPrefixLength': 300, 'setting:v1:delayMs': 0, 'setting:v1:opacity': '0.4',
     'setting:v1:acceptKey': 'Ctrl+Z', 'setting:v1:autocomplete': false, 'setting:v1:trailingSpace': true,

@@ -42,8 +42,13 @@ export function PredictionPreferences() {
         setStatus(error instanceof Error ? error.message : 'Unable to save prediction settings.');
       }).finally(() => setBusy(false));
     }}>
-      <label className="setting-row">Minimum letters
-        <input name="prefix" type="number" min={TUNING_LIMITS.minimumPrefixLength[0]} max={TUNING_LIMITS.minimumPrefixLength[1]} defaultValue={tuning.minimumPrefixLength} required />
+      <label className="setting-row">Letters before suggestions
+        <select name="prefix" defaultValue={tuning.minimumPrefixLength}>
+          <option value={1}>1 letter</option>
+          <option value={2}>2 letters</option>
+          <option value={3}>3 letters</option>
+          {tuning.minimumPrefixLength > 3 && <option value={tuning.minimumPrefixLength}>{tuning.minimumPrefixLength} letters (saved)</option>}
+        </select>
       </label>
       <label className="setting-row">Suggestion delay (ms)
         <input name="delay" type="number" min={TUNING_LIMITS.delayMs[0]} max={TUNING_LIMITS.delayMs[1]} defaultValue={tuning.delayMs} required />

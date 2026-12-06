@@ -9,7 +9,7 @@ export type PredictionTuning = {
 };
 type PredictionToggles = { autocomplete: boolean; autocorrect: boolean; contextAware: boolean; personalLearning: boolean };
 export type PredictionSettings = PredictionToggles & PredictionTuning;
-export const TUNING_LIMITS = { minimumPrefixLength: [2, 8], delayMs: [0, 500], opacity: [0.2, 0.9] } as const;
+export const TUNING_LIMITS = { minimumPrefixLength: [1, 8], delayMs: [0, 500], opacity: [0.2, 0.9] } as const;
 export const TUNING_KEYS = ['minimumPrefixLength', 'delayMs', 'opacity', 'acceptKey', 'trailingSpace'] as const;
 const prefix = 'setting:v1:';
 

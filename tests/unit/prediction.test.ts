@@ -28,6 +28,10 @@ describe('local prefix prediction', () => {
     expect(predictWord('app', {}, index)).toBeNull();
   });
   it('honours configurable prefix minimum', () => {
+    expect(predictWords('t', { minimumPrefixLength: 1 })[0]?.word).toMatch(/^t\p{L}+$/u);
+    expect(predictWord('t', { minimumPrefixLength: 2 })).toBeNull();
+    expect(predictWords('te', { minimumPrefixLength: 2 })[0]?.word).toMatch(/^te\p{L}+$/u);
+    expect(predictWord('te', { minimumPrefixLength: 3 })).toBeNull();
     expect(predictWord('temp', { minimumPrefixLength: 5 })).toBeNull();
     expect(predictWord('temp', { minimumPrefixLength: 0 })).toBeNull();
   });
