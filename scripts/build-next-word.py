@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 import hashlib
 from itertools import pairwise
 import json
-from math import log1p, sqrt
+from math import log, log1p, sqrt
 from pathlib import Path
 import re
 import sys
@@ -230,6 +230,34 @@ def qualified_contexts(model, calibration, order, table, priors=DEFAULT_PRIORS):
     }
 
 
+def confidence_probe(model, calibration, test):
+    """Calibrate a conservative score threshold without looking at test labels."""
+    def predictions(sample):
+        for context, expected in sample:
+            choices = rank(model, context, 4, priors=PRACTICE_PRIORS)
+            yield choices[0][1], choices[0][0] == expected
+
+    def summary(rows, threshold):
+        hits = [correct for score, correct in rows if score >= threshold]
+        return {"offered": len(hits), "correctOffers": sum(hits)}
+
+    calibration_rows = list(predictions(calibration))
+    thresholds = (0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80)
+    calibration_report = []
+    selected = None
+    for threshold in thresholds:
+        result = summary(calibration_rows, threshold)
+        count = result["offered"]
+        # Bound selection across the fixed threshold grid. Correlated word positions
+        # make this an exploratory bound, not a production guarantee.
+        lower = result["correctOffers"] / count - sqrt(log(len(thresholds) / 0.05) / (2 * count)) if count else 0
+        calibration_report.append({"threshold": threshold, **result, "estimatedLowerPrecision": round(max(0, lower), 4)})
+        if selected is None and lower >= 0.8:
+            selected = threshold
+    return {"calibration": calibration_report, "selected": selected,
+            "test": summary(predictions(test), selected) if selected is not None else None}
+
+
 def technical_probe(model):
     def clauses(pages):
         return {
@@ -258,7 +286,7 @@ def technical_probe(model):
     }
 
 
-def main(archive, probe_neural=False, probe_technical=False, probe_weights=False):
+def main(archive, probe_neural=False, probe_technical=False, probe_weights=False, probe_confidence=False):
     unigram = Counter()
     bigram, trigram = defaultdict(Counter), defaultdict(Counter)
     fourgram = defaultdict(Counter)
@@ -310,12 +338,12 @@ def main(archive, probe_neural=False, probe_technical=False, probe_weights=False
     if probe_technical:
         report.update(technical_probe(model))
     practice = {
-        "version": 3,
+        "version": 4,
         "priors": PRACTICE_PRIORS,
         "unigrams": model["unigrams"],
-        "bigrams": compact(bigram, 2400, 2),
-        "trigrams": compact(trigram, 12000, 2),
-        "fourgrams": compact(fourgram, 12000, 2),
+        "bigrams": compact(bigram, 5000, 2),
+        "trigrams": compact(trigram, 26000, 2),
+        "fourgrams": compact(fourgram, 26000, 2),
     }
     practice["qualified"] = {
         **qualified_contexts(practice, calibration, 3, practice["trigrams"], PRACTICE_PRIORS),
@@ -324,6 +352,8 @@ def main(archive, probe_neural=False, probe_technical=False, probe_weights=False
     report["practiceCalibration"] = evaluate(practice, calibration, 4, gated=True, priors=PRACTICE_PRIORS)
     report["practiceTest"] = evaluate(practice, test, 4, gated=True, priors=PRACTICE_PRIORS)
     report["practiceTechnical"] = evaluate(practice, technical, 4, gated=True, priors=PRACTICE_PRIORS)
+    if probe_confidence:
+        report["confidenceProbe"] = confidence_probe(practice, calibration, test)
     if probe_weights:
         options = [(48, 20, 10), (96, 40, 20), (24, 10, 5), (16, 6, 3), (8, 6, 4)]
         calibration_results = [(priors, evaluate(extended, calibration, 4, priors=priors)) for priors in options]
@@ -333,11 +363,12 @@ def main(archive, probe_neural=False, probe_technical=False, probe_weights=False
         report["everydaySelectedWeights"] = evaluate(extended, test, 4, priors=selected)
         report["technicalSelectedWeights"] = evaluate(extended, technical, 4, priors=selected)
     print(json.dumps(report, indent=2))
-    if probe_weights:
+    if probe_weights or probe_confidence:
         return
     output = ROOT / "src/prediction/next-word-model.json"
     output.write_text(json.dumps(practice, separators=(",", ":")) + "\n", encoding="utf8")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), "--neural" in sys.argv[2:], "--technical" in sys.argv[2:], "--weights" in sys.argv[2:])
+    main(Path(sys.argv[1]), "--neural" in sys.argv[2:], "--technical" in sys.argv[2:],
+         "--weights" in sys.argv[2:], "--confidence" in sys.argv[2:])

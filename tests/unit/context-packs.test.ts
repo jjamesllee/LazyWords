@@ -14,6 +14,8 @@ describe('bounded local context', () => {
     expect(precedingWords('one two three four ', 19)).toEqual(['two', 'three', 'four']);
     expect(precedingWords('natural. ', 9)).toEqual([]); expect(precedingWords('natural\n', 8)).toEqual([]);
     expect(precedingWords('https://natural ', 16)).toEqual([]);
+    expect(precedingWords('I don’t really ', 15)).toEqual(['i', "don't", 'really']);
+    expect(precedingWords('x'.repeat(260) + ' natural ', 269)).toEqual(['natural']);
     expect(contextBoosts(['x', 'results', 'were']).get('consistent')).toBe(130);
     expect(contextBoosts(['a','b','c','d']).size).toBe(0);
   });
@@ -30,6 +32,11 @@ describe('bounded local context', () => {
     const index = new PrefixIndex([{ word:'control',weight:100 },{word:'consider',weight:95},{word:'constrain',weight:90},{word:'consistent',weight:60}]);
     expect(index.lookup('con')!.candidates.some(word => word.word === 'consistent')).toBe(false);
     expect(predictWords('con',{ context:['results','were'] },index)[0]?.word).toBe('consistent');
+  });
+  it('ranks a matching continuation learned after a contraction', () => {
+    const index = new PrefixIndex([{ word: 'underground', weight: 65 }, { word: 'understand', weight: 50 }]);
+    expect(predictWords('und', { context: ["don't"], everydayCorpus: false }, index)[0]?.word).toBe('underground');
+    expect(predictWords('und', { context: ["don't"] }, index)[0]?.word).toBe('understand');
   });
 });
 describe('independent original terminology packs', () => {

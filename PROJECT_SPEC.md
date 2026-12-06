@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Product | LazyWords (formerly IntelliType in the initial outline) |
-| Document revision | 0.97 |
+| Document revision | 0.98 |
 | Last updated | 2026-12-06 |
-| Status | v0.10.37 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Google Docs and representative live editor acceptance remain production release gates. |
+| Status | v0.10.38 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Google Docs and representative live editor acceptance remain production release gates. |
 | Target | Chrome and Opera/Opera GX desktop, Manifest V3 |
 | Source | Original user-provided extension outline |
 
@@ -46,7 +46,7 @@ Priority levels: **P0** = release-critical; **P1** = high priority; **P2** = lat
 
 ### 2.2 Context (P1)
 
-- F-07: Use the previous one to three words when locally available and permitted. Fall back to prefix frequency when context is unavailable.
+- F-07: Use the previous one to three words when locally available and permitted. Retain contractions as single words and normalize curly apostrophes for matching. Fall back to prefix frequency when context is unavailable.
 - F-08: Prefer repeated technical vocabulary in the current writing session, e.g. `ise` → `isentropic` in thermodynamics writing. Document/session frequency is bounded and ephemeral; do not persist raw document text.
 - F-09: Example contextual ranking: natural `con` → convection; results were `con` → consistent; components were `con` → connected; terms and `con` → conditions.
 
@@ -438,6 +438,7 @@ When publishing is authorized, archive the preceding verified build in a separat
 
 | Revision | Date | Summary |
 |---|---|---|
+| 0.98 | 2026-12-06 | Improved typed completion after contractions and widened repeated phrase coverage in offline whole-word practice. Evaluated longer and skip contexts against held-out text before selecting wider tables. |
 | 0.97 | 2026-12-06 | Added a one-, two-, or three-letter autocomplete threshold and support for eligible Google Docs prefixes split across formatting spans. |
 | 0.96 | 2026-12-06 | Rechecked representative writing sites in Chrome and Opera GX. Broadened the offline next-word practice model and calibrated interpolation. Held-out first-choice accuracy reached 14.1% and top-three accuracy reached 22.3%. Website next-word rollout remains gated. |
 | 0.95 | 2026-12-06 | Verified wrapped bold Google Docs completion, suffix formatting, and native Undo in Chrome and Opera GX. Recorded the mixed-format prefix limitation and documented practice-only learning. |

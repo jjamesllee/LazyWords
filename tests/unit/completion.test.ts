@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { completionAt, isAcceptKey, isFreshCompletion } from '../../src/prediction/completion';
+import { completionAt, completionsAt, isAcceptKey, isFreshCompletion } from '../../src/prediction/completion';
 
 describe('completion snapshots', () => {
   it('identifies only the suffix at a caret after a partial word', () => {
@@ -20,5 +20,9 @@ describe('completion snapshots', () => {
     expect(isAcceptKey(tab)).toBe(true);
     for (const key of ['shiftKey', 'ctrlKey', 'altKey', 'metaKey', 'isComposing', 'repeat'] as const) expect(isAcceptKey({ ...tab, [key]: true })).toBe(false);
     expect(isAcceptKey({ ...tab, key: 'Escape' })).toBe(false);
+  });
+  it('uses context after a contraction without treating the contraction as part of the completion', () => {
+    const draft = 'I don’t know, but I ate an app';
+    expect(completionsAt(draft, draft.length, draft.length)[0]).toEqual({ caret: draft.length, prefix: 'app', suffix: 'le' });
   });
 });

@@ -342,6 +342,14 @@ async function verifyLifecycle(browser, worker) {
     await typeText(tabs[0], 'tem'[count - 1]);
     await waitFor(() => tabs[0].evaluate(overlay), 'website completion at ' + count + ' typed letters');
   }
+  await typePrefix(tabs[0], '');
+  await tabs[0].send('Input.insertText', { text: 'I don’t know but I ate an ' });
+  await typeText(tabs[0], 'app');
+  await waitFor(() => tabs[0].evaluate(overlay), 'contextual completion after a contraction');
+  await press(tabs[0], 'Tab', 'Tab', 9);
+  assert.equal(await tabs[0].evaluate(inputValue), 'I don’t know but I ate an apple');
+  await press(tabs[0], 'z', 'KeyZ', 90, undefined, 2);
+  assert.equal(await tabs[0].evaluate(inputValue), 'I don’t know but I ate an app');
   await setSite({ enabled: true, paused: true });
   await waitFor(async () => (await stored()).length === 0, 'pause unregistration');
   await typePrefix(tabs[0]);

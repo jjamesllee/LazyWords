@@ -4,10 +4,19 @@ import { gzipSync } from 'node:zlib';
 import { cpus } from 'node:os';
 
 if (!globalThis.gc) throw new Error('Run with node --expose-gc scripts/benchmark-dictionary.mjs');
+const contextOverride = process.argv[2];
+const diagnosticPath = process.argv[3];
 
 const [result] = await build({
   configFile: false,
   logLevel: 'silent',
+  plugins: contextOverride ? [{
+    name: 'alternate-context-benchmark',
+    enforce: 'pre',
+    async load(id) {
+      if (id.endsWith('/prediction/everyday-context.json')) return readFile(contextOverride, 'utf8');
+    },
+  }] : [],
   build: {
     write: false,
     target: 'node22',
@@ -37,6 +46,7 @@ const inputs = [
   ['aardv', {}], ['the', {}], ['app', { context: ['ate', 'an'] }],
   ['app', { context: ['submit', 'your'] }], ['con', { context: ['natural'] }],
   ['therm', {}], ['therm', { technicalVocabulary: false }], ['zzzz', {}],
+  ['t', { minimumPrefixLength: 1 }], ['te', { minimumPrefixLength: 2 }],
 ];
 for (let i = 0; i < 1000; i++) predictWords(...inputs[i % inputs.length]);
 const samples = [];
@@ -92,6 +102,7 @@ const literaryHoldout = evaluateCorpus(holdout);
 const technicalHoldout = evaluateCorpus(technicalSample.cases);
 const everydaySample = JSON.parse(await readFile(new URL('../tests/fixtures/everyday-holdout.json', import.meta.url), 'utf8'));
 const everydayHoldout = evaluateCorpus(everydaySample);
+const diagnosticHoldout = diagnosticPath ? evaluateCorpus(JSON.parse(await readFile(diagnosticPath, 'utf8'))) : undefined;
 
 console.log(JSON.stringify({
   node: process.version,
@@ -111,4 +122,5 @@ console.log(JSON.stringify({
   literaryHoldout,
   technicalHoldout,
   everydayHoldout,
+  diagnosticHoldout,
 }, null, 2));
