@@ -8,6 +8,7 @@ type Model = {
   bigrams: Record<string, Row>;
   trigrams: Record<string, Row>;
   fourgrams: Record<string, Row>;
+  initial: Record<string, Row>;
   qualified: Record<string, string>;
 };
 const model = asset as unknown as Model;
@@ -26,7 +27,7 @@ function interpolate(scores: Map<string, number>, row: Row | undefined, prior: n
 }
 
 /** Scores retain the mass of pruned candidates in the denominator. */
-export function rankNextWords(previous: readonly string[]): NextWord[] {
+export function rankNextWords(previous: readonly string[], clauseStart = false): NextWord[] {
   if (!previous.length || previous.length > 3 || previous.some(word => word.length > 32 || !token.test(word))) return [];
   const [total, candidates] = model.unigrams;
   const scores = new Map(candidates.map(([word, count]) => [word, count / total]));
@@ -34,6 +35,9 @@ export function rankNextWords(previous: readonly string[]): NextWord[] {
   interpolate(scores, rowAt(model.bigrams, previous.at(-1)!), bigramPrior);
   if (previous.length >= 2) interpolate(scores, rowAt(model.trigrams, previous.slice(-2).join(' ')), trigramPrior);
   if (previous.length === 3) interpolate(scores, rowAt(model.fourgrams, previous.join(' ')), fourgramPrior);
+  if (clauseStart && previous.length <= 2) {
+    interpolate(scores, rowAt(model.initial, previous.join(' ')), previous.length === 1 ? 18 : 10);
+  }
   return [...scores].sort(([left, a], [right, b]) => b - a || (left < right ? -1 : left > right ? 1 : 0))
     .slice(0, 3).map(([word, score]) => ({ word, score }));
 }
@@ -51,6 +55,15 @@ export function completedContext(value: string, count: 2 | 3): string[] {
   if (!match || (match.index === 0 && tail.length < value.length)) return [];
   const words = match[1]!.split(/ +/).slice(-count);
   return words.every(word => word.length <= 32) ? words : [];
+}
+
+/** Only apply clause-start evidence when the full preceding fragment is visible. */
+export function startsPracticeClause(value: string, words: readonly string[]): boolean {
+  if (!words.length || words.length > 2) return false;
+  const tail = value.slice(-129);
+  const fragment = tail.split(/[.!?;\r\n]/u).at(-1)!;
+  if (tail.length < value.length && fragment === tail) return false;
+  return fragment.trim().toLowerCase().replaceAll('’', "'").replace(/ +/g, ' ') === words.join(' ');
 }
 
 /** Explicit practice feedback only. Up to 32 contexts and 64 observations per context. */

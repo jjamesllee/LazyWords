@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { vocabularySize } from '../prediction/ranking';
 import { browserApi, subscribe } from '../storage/browser';
 import { InlineDemo } from './InlineDemo';
-import { NextWordPractice } from './NextWordPractice';
 import { parsePersonalization, PERSONALIZATION_KEY, type CustomWord } from './personalization';
 import { parsePredictionSettings, PREDICTION_SETTING_KEYS } from './prediction-settings';
 
+const NextWordPractice = lazy(() => import('./NextWordPractice').then(module => ({ default: module.NextWordPractice })));
+
 export function PredictionDemo({ enabled = true, contextAware = true, personalLearning = true }: { enabled?: boolean; contextAware?: boolean; personalLearning?: boolean; }) {
+  const [openedPractice, setOpenedPractice] = useState(false);
   const [customWords, setCustomWords] = useState<CustomWord[]>([]);
   const [tuning, setTuning] = useState(() => parsePredictionSettings({}));
   useEffect(() => {
@@ -38,6 +40,11 @@ export function PredictionDemo({ enabled = true, contextAware = true, personalLe
     <p className="note">Try typing a partial word. {tuning.acceptKey} accepts, Escape dismisses, and Alt+] / Alt+[ cycles the choices.</p>
     <InlineDemo enabled={enabled} contextAware={contextAware} personalLearning={personalLearning} customWords={customWords} tuning={tuning} />
     <p className="note">{vocabularySize()} available words - local editorial context cues - no text or session counts saved</p>
-    <NextWordPractice />
+    <details id="next-word-practice-panel" onToggle={event => {
+      if (event.currentTarget.open) setOpenedPractice(true);
+    }}>
+      <summary>Next-word prediction preview</summary>
+      {openedPractice && <Suspense fallback={<p role="status">Loading next-word practice…</p>}><NextWordPractice /></Suspense>}
+    </details>
   </section>;
 }

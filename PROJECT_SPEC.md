@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Product | LazyWords (formerly IntelliType in the initial outline) |
-| Document revision | 0.98 |
+| Document revision | 0.99 |
 | Last updated | 2026-12-06 |
-| Status | v0.10.38 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Google Docs and representative live editor acceptance remain production release gates. |
+| Status | v0.10.39 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Google Docs and representative live editor acceptance remain production release gates. |
 | Target | Chrome and Opera/Opera GX desktop, Manifest V3 |
 | Source | Original user-provided extension outline |
 
@@ -438,6 +438,7 @@ When publishing is authorized, archive the preceding verified build in a separat
 
 | Revision | Date | Summary |
 |---|---|---|
+| 0.99 | 2026-12-06 | Added clause-start ranking to the offline whole-word practice model. The held-out test reached 6,941 first choices out of 45,822. The model loads only when the separate preview is opened. |
 | 0.98 | 2026-12-06 | Improved typed completion after contractions and widened repeated phrase coverage in offline whole-word practice. Evaluated longer and skip contexts against held-out text before selecting wider tables. |
 | 0.97 | 2026-12-06 | Added a one-, two-, or three-letter autocomplete threshold and support for eligible Google Docs prefixes split across formatting spans. |
 | 0.96 | 2026-12-06 | Rechecked representative writing sites in Chrome and Opera GX. Broadened the offline next-word practice model and calibrated interpolation. Held-out first-choice accuracy reached 14.1% and top-three accuracy reached 22.3%. Website next-word rollout remains gated. |

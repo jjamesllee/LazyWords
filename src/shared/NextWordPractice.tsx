@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { completedContext, isQualifiedNextWord, NextWordPracticeLearning, rankNextWords } from '../prediction/next-word';
+import { completedContext, isQualifiedNextWord, NextWordPracticeLearning, rankNextWords, startsPracticeClause } from '../prediction/next-word';
 import { shippedVocabulary } from '../prediction/ranking';
 
 export function NextWordPractice() {
@@ -8,14 +8,13 @@ export function NextWordPractice() {
   const [recorded, setRecorded] = useState(false);
   const [session] = useState(() => new NextWordPracticeLearning());
   const context = completedContext(text, 3);
-  const choices = rankNextWords(context);
+  const choices = rankNextWords(context, startsPracticeClause(text, context));
   const personal = learning ? session.predict(context.slice(-2)) : undefined;
   const qualified = choices[0] && isQualifiedNextWord(context, choices[0].word);
   const example = learning ? completedContext(text, 3) : [];
   const canRecord = example.length === 3 && shippedVocabulary.candidate(example[2]!);
 
-  return <details>
-    <summary>Next-word prediction preview</summary>
+  return <>
     <label className="setting-row" htmlFor="next-word-practice">Type a phrase ending in a space
       <input id="next-word-practice" value={text} maxLength={256} autoComplete="off" spellCheck={false}
         onChange={event => { setText(event.target.value); setRecorded(false); }} />
@@ -41,5 +40,5 @@ export function NextWordPractice() {
         setRecorded(true);
       }}>{recorded ? 'Example recorded' : 'Record example'}</button>
     </>}
-  </details>;
+  </>;
 }

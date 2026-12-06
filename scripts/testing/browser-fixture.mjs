@@ -728,7 +728,6 @@ async function verifySettingsTab(browser, worker) {
   await waitFor(() => options.evaluate('Boolean(document.getElementById("settings-tab-predictions"))'), 'Predictions tab');
   await options.evaluate('document.getElementById("settings-tab-predictions").click()');
   const input = 'document.getElementById("next-word-practice")';
-  await waitFor(() => options.evaluate(`Boolean(${input})`), 'next-word practice panel');
   const minimum = 'document.querySelector("select[name=prefix]")';
   const demo = 'document.getElementById("demo-prefix")';
   await waitFor(() => options.evaluate(`Boolean(${minimum} && ${demo})`), 'letter threshold settings and practice input');
@@ -750,8 +749,11 @@ async function verifySettingsTab(browser, worker) {
     }
     await waitFor(() => options.evaluate('Boolean(document.querySelector(".inline-ghost"))'), 'completion at ' + count + ' typed letters');
   }
-  const panel = `${input}.closest('details')`;
-  await options.evaluate(`${panel}.open = true; ${input}.focus()`);
+  const panel = 'document.getElementById("next-word-practice-panel")';
+  assert.equal(await options.evaluate(`Boolean(${input})`), false);
+  assert.equal(await options.evaluate('performance.getEntriesByType("resource").some(entry => entry.name.includes("/assets/NextWordPractice-"))'), false);
+  await options.evaluate(`${panel}.querySelector('summary').click()`);
+  await waitFor(() => options.evaluate(`Boolean(${input})`), 'next-word practice panel');
   const replace = async text => {
     await options.evaluate(`${input}.focus(); ${input}.select()`);
     await press(options, 'Backspace', 'Backspace', 8);
@@ -759,6 +761,8 @@ async function verifySettingsTab(browser, worker) {
   };
   await replace('there are a lot ');
   await waitFor(() => options.evaluate(`${panel}.querySelector('[role=status]').textContent.includes('Corpus suggestion of')`), 'next word before typing any of its letters');
+  await replace('It is ');
+  await waitFor(() => options.evaluate(`${panel}.querySelector('[role=status]').textContent.includes('Exploratory guesses a,')`), 'clause-start next-word ranking');
   await options.evaluate(`${panel}.querySelector('input[type=checkbox]').click()`);
   for (let index = 0; index < 6; index++) {
     await replace('draft review tomorrow ');

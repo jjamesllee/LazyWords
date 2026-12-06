@@ -348,3 +348,9 @@ Run `python -B scripts/probe-next-word.py corpus/sources/tatoeba-cc0.tar.bz2` to
 To reproduce the contraction diagnostic, pass `--output` and `--contraction-holdout` with temporary file paths to `scripts/build-everyday-context.py`. Pass the resulting table and diagnostic fixture to `node --expose-gc scripts/benchmark-dictionary.mjs`. Compare against the v0.10.37 table using the same diagnostic. Production regeneration without either option preserves the existing independent everyday holdout.
 
 Chrome and Opera GX passed offline practice and installed website completion after a curly apostrophe, including native Undo. Offline multi-tab completion and sensitive-field protections passed in both browsers. All 255 automated checks passed. The development package reproduced byte for byte.
+
+### Clause-start prediction, 2026-12-06, v0.10.39
+
+The practice engine adds a position-specific continuation signal when the input exposes the full beginning of a clause and one or two complete words. The matching fragment stays in Settings memory. On 45,822 held-out positions, first choices rose from 6,787 to 6,941 (15.1%), and top-three matches rose from 10,570 to 10,728 (23.4%). The high-confidence gate held at 31 correct out of 40. Evidence for broader deployment remains open.
+
+The built practice model is in a separate roughly 1.02 MB JavaScript chunk. Chrome and Opera GX verified that opening Predictions does not request that chunk. Opening the next-word section loaded it, applied the clause-start ranking to a live phrase, and preserved session-only practice learning. All 256 automated checks passed.

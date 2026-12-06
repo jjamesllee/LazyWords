@@ -100,6 +100,9 @@ def nearest_contexts(rows):
 
 def rank(model, context, order=3, neighbors=None, domain=None, priors=DEFAULT_PRIORS):
     scores = distribution(model["unigrams"])
+    clause_start = context[0] == ""
+    if clause_start:
+        context = context[1:]
     previous = context[-1]
     if neighbors and previous in neighbors:
         scores = interpolate(scores, neighbors[previous], 120)
@@ -109,6 +112,8 @@ def rank(model, context, order=3, neighbors=None, domain=None, priors=DEFAULT_PR
         scores = interpolate(scores, model["trigrams"].get(" ".join(context[-2:])), priors[1])
     if order >= 4 and len(context) >= 3:
         scores = interpolate(scores, model["fourgrams"].get(" ".join(context[-3:])), priors[2])
+    if clause_start and "initial" in model:
+        scores = interpolate(scores, model["initial"].get(" ".join(context)), 18 if len(context) == 1 else 10)
     if domain:
         scores = interpolate(scores, domain[0].get(previous), 24)
         if len(context) >= 2:
@@ -124,6 +129,8 @@ def evaluate(model, sample, order=3, neighbors=None, gated=False, domain=None, p
         correct = guesses[0][0] == expected
         top_one += correct
         top_three += any(word == expected for word, _ in guesses)
+        if context[0] == "":
+            context = context[1:]
         context_key = " ".join(context[-(order - 1):])
         qualified = model["qualified"].get(context_key) or model["qualified"].get(" ".join(context[-2:]))
         if not gated or qualified == guesses[0][0]:
@@ -151,9 +158,10 @@ def neural_probe(training, calibration, test):
     vocabulary = {word: index for index, (word, _) in enumerate(common.most_common(1024), 2)}
 
     def encode(sample):
+        contexts = [context[1:] if context[0] == "" else context for context, _ in sample]
         left = np.array([
             [vocabulary.get(context[-2], 1) if len(context) > 1 else 0, vocabulary.get(context[-1], 1)]
-            for context, _ in sample
+            for context in contexts
         ], dtype=np.int32)
         expected = np.array([output.get(word, -1) for _, word in sample], dtype=np.int32)
         return left, expected
@@ -218,6 +226,8 @@ def neural_probe(training, calibration, test):
 def qualified_contexts(model, calibration, order, table, priors=DEFAULT_PRIORS):
     support, hits = Counter(), Counter()
     for context, expected in calibration:
+        if context[0] == "":
+            context = context[1:]
         context_key = " ".join(context[-(order - 1):])
         if context_key in table:
             support[context_key] += 1
@@ -290,13 +300,19 @@ def main(archive, probe_neural=False, probe_technical=False, probe_weights=False
     unigram = Counter()
     bigram, trigram = defaultdict(Counter), defaultdict(Counter)
     fourgram = defaultdict(Counter)
+    initial = [defaultdict(Counter), defaultdict(Counter)]
     partitions = {0: [], 1: []}
     training = []
     for partition, words in examples(archive):
         if partition in partitions:
-            partitions[partition].extend((words[max(0, i - 3):i], word) for i, word in enumerate(words[1:], 1))
+            partitions[partition].extend(
+                ((("", *words[:i]) if i <= 2 else words[i - 3:i]), word)
+                for i, word in enumerate(words[1:], 1)
+            )
             continue
         unigram.update(words[1:])
+        for i, word in enumerate(words[1:3], 1):
+            initial[i - 1][" ".join(words[:i])][word] += 1
         if probe_neural:
             training.extend((words[max(0, i - 2):i], word) for i, word in enumerate(words[1:], 1))
         for left, right in pairwise(words):
@@ -338,7 +354,7 @@ def main(archive, probe_neural=False, probe_technical=False, probe_weights=False
     if probe_technical:
         report.update(technical_probe(model))
     practice = {
-        "version": 4,
+        "version": 5,
         "priors": PRACTICE_PRIORS,
         "unigrams": model["unigrams"],
         "bigrams": compact(bigram, 5000, 2),
@@ -352,6 +368,9 @@ def main(archive, probe_neural=False, probe_technical=False, probe_weights=False
     report["practiceCalibration"] = evaluate(practice, calibration, 4, gated=True, priors=PRACTICE_PRIORS)
     report["practiceTest"] = evaluate(practice, test, 4, gated=True, priors=PRACTICE_PRIORS)
     report["practiceTechnical"] = evaluate(practice, technical, 4, gated=True, priors=PRACTICE_PRIORS)
+    practice["initial"] = {**compact(initial[0], 1200, 2), **compact(initial[1], 2800, 2)}
+    report["practiceInitialCalibration"] = evaluate(practice, calibration, 4, gated=True, priors=PRACTICE_PRIORS)
+    report["practiceInitialTest"] = evaluate(practice, test, 4, gated=True, priors=PRACTICE_PRIORS)
     if probe_confidence:
         report["confidenceProbe"] = confidence_probe(practice, calibration, test)
     if probe_weights:

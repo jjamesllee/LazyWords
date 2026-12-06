@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { completedContext, isQualifiedNextWord, NextWordPracticeLearning, rankNextWords } from '../../src/prediction/next-word';
+import { completedContext, isQualifiedNextWord, NextWordPracticeLearning, rankNextWords, startsPracticeClause } from '../../src/prediction/next-word';
 
 describe('next-word practice', () => {
   it('ranks a full word before the user types a letter', () => {
@@ -23,6 +23,16 @@ describe('next-word practice', () => {
     expect(rankNextWords(context)[0]?.word).toBe('states');
     expect(isQualifiedNextWord(context, 'states')).toBe(true);
     expect(isQualifiedNextWord(context.slice(-2), 'states')).toBe(false);
+  });
+
+  it('uses a clause-start model only when the complete starting phrase is visible', () => {
+    const draft = 'Earlier thought. It is ';
+    const context = completedContext(draft, 3);
+    expect(startsPracticeClause(draft, context)).toBe(true);
+    expect(rankNextWords(context)[0]?.word).toBe('not');
+    expect(rankNextWords(context, true)[0]?.word).toBe('a');
+    expect(startsPracticeClause('Earlier it is ', context)).toBe(false);
+    expect(startsPracticeClause('x'.repeat(140) + ' it is ', context)).toBe(false);
   });
 
   it('requires consistent repeated feedback, reacts to disagreement, and can be cleared', () => {
