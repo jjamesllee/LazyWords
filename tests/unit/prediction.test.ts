@@ -1,6 +1,7 @@
 import frequency from '../../src/prediction/wordfreq-en-bands.json';
 import packed from '../../src/prediction/expanded-english-packed.json';
 import expandedEnglish from '../../src/prediction/expanded-english.json';
+import shortPrefixIndex from '../../src/prediction/short-prefix-index.json';
 import { GENERAL_ENTRIES } from '../../src/prediction/packs';
 import { describe, expect, it } from 'vitest';
 import { dictionaryIndex, predictWord, predictWords } from '../../src/prediction/ranking';
@@ -54,6 +55,28 @@ describe('local prefix prediction', () => {
 it('offers then as a suffix for an already complete word', () => {
   expect(predictWords('the')[0]).toMatchObject({ word: 'then', suffix: 'n' });
   expect(predictWords('THE')[0]).toMatchObject({ word: 'THEN', suffix: 'N' });
+});
+
+it('ships exact top-three expansion candidates for every indexed short prefix', () => {
+  expect(shortPrefixIndex.wordsSha256).toBe(packed.wordsSha256);
+  const expected = new Map<string, { index: number; score: number }[]>();
+  for (const [index, word] of expandedEnglish.entries()) {
+    const band = Number(packed.bands[index]);
+    const score = (band >= 5 ? 50 : 0) + Number(frequency.bands[index]) * 4 + band % 5 * 2;
+    for (const width of [1, 2, 3]) {
+      const prefix = word.slice(0, width);
+      if (word.length <= width || !/^[a-z]{1,3}$/.test(prefix)) continue;
+      const list = expected.get(prefix) ?? [];
+      if (!expected.has(prefix)) expected.set(prefix, list);
+      list.push({ index, score });
+    }
+  }
+  const indexed = [...expected].filter(([prefix, positions]) => prefix.length < 3 || positions.length >= 96);
+  const topThree = indexed.map(([prefix, positions]) => {
+    positions.sort((a, b) => b.score - a.score || a.index - b.index);
+    return [prefix, positions.slice(0, 3).map(item => item.index)];
+  });
+  expect(shortPrefixIndex.rows).toEqual(Object.fromEntries(topThree));
 });
 
 it('ships 150,000 distinct general forms and completes a word outside the starter list', () => {

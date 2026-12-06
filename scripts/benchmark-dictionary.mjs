@@ -2,19 +2,24 @@ import { readFile } from 'node:fs/promises';
 import { build } from 'vite';
 import { gzipSync } from 'node:zlib';
 import { cpus } from 'node:os';
+import { execFileSync } from 'node:child_process';
 
 if (!globalThis.gc) throw new Error('Run with node --expose-gc scripts/benchmark-dictionary.mjs');
 const contextOverride = process.argv[2];
 const diagnosticPath = process.argv[3];
+const rankingRevision = process.env.LAZYWORDS_BENCH_REVISION;
+const rankingOverride = rankingRevision
+  ? execFileSync('git', ['show', `${rankingRevision}:src/prediction/ranking.ts`], { encoding: 'utf8' }) : undefined;
 
 const [result] = await build({
   configFile: false,
   logLevel: 'silent',
-  plugins: contextOverride ? [{
+  plugins: contextOverride || rankingOverride ? [{
     name: 'alternate-context-benchmark',
     enforce: 'pre',
     async load(id) {
-      if (id.endsWith('/prediction/everyday-context.json')) return readFile(contextOverride, 'utf8');
+      if (contextOverride && id.endsWith('/prediction/everyday-context.json')) return readFile(contextOverride, 'utf8');
+      if (rankingOverride && id.endsWith('/prediction/ranking.ts')) return rankingOverride;
     },
   }] : [],
   build: {
@@ -103,7 +108,7 @@ const technicalHoldout = evaluateCorpus(technicalSample.cases);
 const everydaySample = JSON.parse(await readFile(new URL('../tests/fixtures/everyday-holdout.json', import.meta.url), 'utf8'));
 const everydayHoldout = evaluateCorpus(everydaySample);
 const diagnosticHoldout = diagnosticPath ? evaluateCorpus(JSON.parse(await readFile(diagnosticPath, 'utf8'))) : undefined;
-const shortPrefixP95Ms = Object.fromEntries([1, 2].map(width => {
+const shortPrefixP95Ms = Object.fromEntries([1, 2, 3].map(width => {
   const prefixes = [...new Set(everydaySample.map(row => row.prefix.slice(0, width)))];
   const timings = [];
   for (let round = 0; round < 30; round++) {

@@ -4,6 +4,7 @@ import literaryTrigrams from './literary-trigrams.json';
 import technicalBigrams from './technical-bigrams.json';
 import literaryBigrams from './literary-bigrams.json';
 import expansion from './expanded-english-packed.json';
+import shortPrefixIndex from './short-prefix-index.json';
 import { GENERAL_ENTRIES, TERMINOLOGY_PACKS, normalizePacks, type PackId } from './packs';
 import { contextBoosts } from './context';
 import { PrefixIndex } from './trie';
@@ -17,6 +18,7 @@ const blockCache = new Map<number, readonly string[]>();
 const MAX_CACHED_BLOCKS = 128;
 const measuredBandsReady = frequenciesAsset.wordsSha256 === expansion.wordsSha256
   && frequenciesAsset.bands.length === expansion.count;
+const shortPrefixRows: Readonly<Record<string, readonly number[]>> = shortPrefixIndex.rows;
 
 function expandedWord(position: number): string | undefined {
   if (position < 0 || position >= expansion.count) return undefined;
@@ -95,6 +97,12 @@ export const shippedVocabulary = {
 };
 
 function expandedCandidates(prefix: string, measured: boolean) {
+  if (measured && shortPrefixIndex.wordsSha256 === expansion.wordsSha256 && /^[a-z]{1,3}$/.test(prefix)) {
+    const row = Object.hasOwn(shortPrefixRows, prefix) ? shortPrefixRows[prefix] : undefined;
+    if (row || prefix.length < 3) {
+      return (row ?? []).map(position => ({ word: expandedWord(position)!, weight: expandedWeight(position, true) }));
+    }
+  }
   const candidates: { word: string; weight: number }[] = [];
   for (let i = expandedLowerBound(prefix); i < EXPANDED_ENGLISH_COUNT; i++) {
     const word = expandedWord(i)!;
