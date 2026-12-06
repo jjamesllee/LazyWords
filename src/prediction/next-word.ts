@@ -66,7 +66,7 @@ export function startsPracticeClause(value: string, words: readonly string[]): b
   return fragment.trim().toLowerCase().replaceAll('’', "'").replace(/ +/g, ' ') === words.join(' ');
 }
 
-/** Explicit practice feedback only. Up to 32 contexts and 64 observations per context. */
+/** Explicit practice feedback only. Up to 32 contexts, each with bounded recency evidence. */
 export class NextWordPracticeLearning {
   private readonly contexts = new Map<string, Map<string, number>>();
 
@@ -74,13 +74,12 @@ export class NextWordPracticeLearning {
     if (previous.length !== 2 || [...previous, word].some(item => item.length > 32 || !token.test(item))) return;
     const context = previous.join(' ');
     const counts = this.contexts.get(context) ?? new Map<string, number>();
-    if ([...counts.values()].reduce((sum, count) => sum + count, 0) >= 64) {
-      for (const [candidate, count] of counts) {
-        if (count < 2) counts.delete(candidate);
-        else counts.set(candidate, Math.floor(count / 2));
-      }
+    for (const [candidate, count] of counts) {
+      if (candidate === word) continue;
+      if (count === 1) counts.delete(candidate);
+      else counts.set(candidate, count - 1);
     }
-    counts.set(word, (counts.get(word) ?? 0) + 1);
+    counts.set(word, Math.min(8, (counts.get(word) ?? 0) + 1));
     this.contexts.delete(context);
     this.contexts.set(context, counts);
     if (this.contexts.size > 32) this.contexts.delete(this.contexts.keys().next().value!);

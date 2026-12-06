@@ -47,4 +47,19 @@ describe('next-word practice', () => {
     session.clear();
     expect(session.predict(context)).toBeUndefined();
   });
+
+  it('adapts to a changed preference even after many older examples', () => {
+    const session = new NextWordPracticeLearning();
+    const context = ['draft', 'review'];
+    for (let i = 0; i < 200; i++) {
+      session.observe(context, 'tomorrow');
+      if (i >= 5) expect(session.predict(context)).toBe('tomorrow');
+    }
+    for (let i = 0; i < 7; i++) {
+      session.observe(context, 'today');
+      expect(session.predict(context)).toBeUndefined();
+    }
+    session.observe(context, 'today');
+    expect(session.predict(context)).toBe('today');
+  });
 });

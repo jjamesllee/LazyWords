@@ -34,7 +34,7 @@ function heap() {
 
 const before = heap();
 const start = performance.now();
-const { predictWords, vocabularySize } = await import(moduleUrl);
+const { predictWords, shippedVocabulary, vocabularySize } = await import(moduleUrl);
 const importMs = performance.now() - start;
 const imported = heap();
 const first = performance.now();
@@ -120,10 +120,11 @@ const progressiveCompletion = Object.fromEntries(Object.entries({
   everyday: everydaySample, literary: holdout, technical: technicalSample.cases,
 }).map(([name, rows]) => {
   const prefixPositions = Object.fromEntries([3, 4, 5, 6].map(width => [width, { eligible: 0, top1: 0, top3: 0 }]));
-  let eligibleWords = 0, offeredFirstChoice = 0, offeredTopThree = 0, firstChoiceLetters = 0, topThreeLetters = 0;
+  let eligibleWords = 0, missingVocabulary = 0, offeredFirstChoice = 0, offeredTopThree = 0, firstChoiceLetters = 0, topThreeLetters = 0;
   for (const { context, expected } of rows) {
     if (expected.length <= 3) continue;
     eligibleWords++;
+    missingVocabulary += Number(!shippedVocabulary.candidate(expected));
     let firstSaved = 0, anySaved = 0;
     for (let width = 3; width < expected.length; width++) {
       const choices = predictWords(expected.slice(0, width), { context });
@@ -142,7 +143,7 @@ const progressiveCompletion = Object.fromEntries(Object.entries({
     firstChoiceLetters += firstSaved;
     topThreeLetters += anySaved;
   }
-  return [name, { eligibleWords, offeredFirstChoice, offeredTopThree, firstChoiceLetters, topThreeLetters, prefixPositions }];
+  return [name, { eligibleWords, missingVocabulary, offeredFirstChoice, offeredTopThree, firstChoiceLetters, topThreeLetters, prefixPositions }];
 }));
 
 console.log(JSON.stringify({

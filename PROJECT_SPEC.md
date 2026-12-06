@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Product | LazyWords (formerly IntelliType in the initial outline) |
-| Document revision | 0.101 |
+| Document revision | 0.102 |
 | Last updated | 2026-12-06 |
-| Status | v0.10.41 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Google Docs and representative live editor acceptance remain production release gates. |
+| Status | v0.10.42 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Google Docs and representative live editor acceptance remain production release gates. |
 | Target | Chrome and Opera/Opera GX desktop, Manifest V3 |
 | Source | Original user-provided extension outline |
 
@@ -438,6 +438,7 @@ When publishing is authorized, archive the preceding verified build in a separat
 
 | Revision | Date | Summary |
 |---|---|---|
+| 0.102 | 2026-12-06 | Made explicit next-word practice learning respond to changed preferences through bounded competing evidence. Practice remains local and ephemeral. |
 | 0.101 | 2026-12-06 | Extended contextual frequency ranking to the default three-letter trigger with an editorial alternative. Held-out first choices improved in everyday, literary, and technical text without sacrificing technical top-three coverage. |
 | 0.100 | 2026-12-06 | Balanced measured frequency with editorial priorities for one- and two-letter website completions after separate calibration and literary, everyday, and technical checks. |
 | 0.99 | 2026-12-06 | Added clause-start ranking to the offline whole-word practice model. The held-out test reached 6,941 first choices out of 45,822. The model loads only when the separate preview is opened. |

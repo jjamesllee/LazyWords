@@ -783,12 +783,22 @@ async function verifySettingsTab(browser, worker) {
   await replace('It is ');
   await waitFor(() => options.evaluate(`${panel}.querySelector('[role=status]').textContent.includes('Exploratory guesses a,')`), 'clause-start next-word ranking');
   await options.evaluate(`${panel}.querySelector('input[type=checkbox]').click()`);
-  for (let index = 0; index < 6; index++) {
+  for (let index = 0; index < 10; index++) {
     await replace('draft review tomorrow ');
     await options.evaluate(`${panel}.querySelector('button').click()`);
   }
   await replace('draft review ');
   await waitFor(() => options.evaluate(`${panel}.querySelector('[role=status]').textContent.includes('Practice suggestion tomorrow')`), 'practice session learned the repeated example');
+  await replace('draft review today ');
+  await options.evaluate(`${panel}.querySelector('button').click()`);
+  await replace('draft review ');
+  assert.equal(await options.evaluate(`${panel}.querySelector('[role=status]').textContent.includes('Practice suggestion')`), false);
+  for (let index = 1; index < 8; index++) {
+    await replace('draft review today ');
+    await options.evaluate(`${panel}.querySelector('button').click()`);
+  }
+  await replace('draft review ');
+  await waitFor(() => options.evaluate(`${panel}.querySelector('[role=status]').textContent.includes('Practice suggestion today')`), 'practice session adapts to the newer examples');
   await options.evaluate(`${panel}.querySelector('input[type=checkbox]').click()`);
   assert.equal(await options.evaluate(`${panel}.querySelector('[role=status]').textContent.includes('Practice suggestion')`), false);
   assert.equal(await worker.evaluate('chrome.storage.local.get("personalization:v1").then(data => data["personalization:v1"])'), undefined);
