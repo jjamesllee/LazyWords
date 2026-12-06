@@ -116,6 +116,34 @@ const shortPrefixP95Ms = Object.fromEntries([1, 2].map(width => {
   timings.sort((a, b) => a - b);
   return [width, Number(timings[Math.floor((timings.length - 1) * .95)].toFixed(5))];
 }));
+const progressiveCompletion = Object.fromEntries(Object.entries({
+  everyday: everydaySample, literary: holdout, technical: technicalSample.cases,
+}).map(([name, rows]) => {
+  const prefixPositions = Object.fromEntries([3, 4, 5, 6].map(width => [width, { eligible: 0, top1: 0, top3: 0 }]));
+  let eligibleWords = 0, offeredFirstChoice = 0, offeredTopThree = 0, firstChoiceLetters = 0, topThreeLetters = 0;
+  for (const { context, expected } of rows) {
+    if (expected.length <= 3) continue;
+    eligibleWords++;
+    let firstSaved = 0, anySaved = 0;
+    for (let width = 3; width < expected.length; width++) {
+      const choices = predictWords(expected.slice(0, width), { context });
+      const place = choices.findIndex(choice => choice.word === expected);
+      const atWidth = prefixPositions[width];
+      if (atWidth) {
+        atWidth.eligible++;
+        atWidth.top1 += Number(place === 0);
+        atWidth.top3 += Number(place >= 0);
+      }
+      if (place === 0 && !firstSaved) firstSaved = expected.length - width;
+      if (place >= 0 && !anySaved) anySaved = expected.length - width;
+    }
+    offeredFirstChoice += Number(firstSaved > 0);
+    offeredTopThree += Number(anySaved > 0);
+    firstChoiceLetters += firstSaved;
+    topThreeLetters += anySaved;
+  }
+  return [name, { eligibleWords, offeredFirstChoice, offeredTopThree, firstChoiceLetters, topThreeLetters, prefixPositions }];
+}));
 
 console.log(JSON.stringify({
   node: process.version,
@@ -137,4 +165,5 @@ console.log(JSON.stringify({
   technicalHoldout,
   everydayHoldout,
   diagnosticHoldout,
+  progressiveCompletion,
 }, null, 2));

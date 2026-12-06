@@ -146,8 +146,11 @@ export function predictWords(prefix: string, options: PredictionOptions = {}, in
     boosts = combined;
   }
   const measured = measuredBandsReady && options.measuredFrequency !== false;
-  const shortPrefix = measured && !index && lower.length <= 2;
   const frequencies = options.contextAware === false ? undefined : options.sessionFrequency;
+  const matchesPrefix = (word: string) => word.length > lower.length && word.startsWith(lower);
+  const mixAlternatives = lower.length === 3 && !found?.complete
+    && ![...frequencies?.keys() ?? [], ...options.learnedBoosts?.keys() ?? []].some(matchesPrefix);
+  const shortPrefix = measured && !index && (lower.length <= 2 || mixAlternatives);
   const candidates = new Map((found?.candidates ?? []).map(candidate => [candidate.word, candidate]));
   if (!index && (shortPrefix || candidates.size < 3 || [...candidates.values()].some(candidate => candidate.weight <= 40.94))) {
     for (const candidate of expandedCandidates(lower, measured)) {
@@ -159,20 +162,20 @@ export function predictWords(prefix: string, options: PredictionOptions = {}, in
   for (const word of frequencies?.keys() ?? []) { if (inspected++ >= 128) break; extraWords.add(word); }
   for (const word of options.learnedBoosts?.keys() ?? []) extraWords.add(word);
   for (const word of extraWords) {
-    if (word.startsWith(lower) && word.length > lower.length) {
+    if (matchesPrefix(word)) {
       const candidate = vocabulary.candidate(word) ?? (index ? null : expandedCandidate(word, measured));
       if (candidate) candidates.set(word, candidate);
     }
   }
   const customCandidates = shortPrefix ? new Set<string>() : undefined;
   for (const { word } of options.customWords?.slice(0, MAX_CUSTOM_WORDS) ?? []) {
-    if (word.startsWith(lower) && word.length > lower.length) {
+    if (matchesPrefix(word)) {
       const existing = candidates.get(word) ?? vocabulary.candidate(word);
       candidates.set(word, { word, weight: Math.max(125, existing?.weight ?? 0) });
       customCandidates?.add(word);
     }
   }
-  return [...candidates.values()].filter(candidate => candidate.weight >= 40).map(candidate => {
+  const ranked = [...candidates.values()].filter(candidate => candidate.weight >= 40).map(candidate => {
     const suffix = prefix === upper ? candidate.word.slice(lower.length).toUpperCase() : candidate.word.slice(lower.length);
     const frequency = frequencies?.get(candidate.word) ?? 0;
     const session = Number.isFinite(frequency) && frequency > 0 ? Math.min(6, frequency * 1.5) : 0;
@@ -185,8 +188,26 @@ export function predictWords(prefix: string, options: PredictionOptions = {}, in
       const measuredWeight = candidate.weight > 41 ? expandedCandidate(candidate.word, measured)?.weight ?? 40 : candidate.weight;
       weight = 40 + editorial + (measuredWeight - 40) * 12;
     }
-    return { word: prefix + suffix, suffix, score: weight + (boosts.get(candidate.word) ?? 0) + session + adjustment };
-  }).sort((a, b) => b.score - a.score || (a.word < b.word ? -1 : a.word > b.word ? 1 : 0)).slice(0, 3);
+    const contextScore = (boosts.get(candidate.word) ?? 0) + session + adjustment;
+    return {
+      prediction: { word: prefix + suffix, suffix, score: weight + contextScore },
+      editorialScore: candidate.weight + contextScore,
+    };
+  }).sort((a, b) => b.prediction.score - a.prediction.score ||
+    (a.prediction.word < b.prediction.word ? -1 : a.prediction.word > b.prediction.word ? 1 : 0));
+  const top = ranked.slice(0, 3);
+  if (shortPrefix && mixAlternatives && top.length === 3) {
+    // Keep an editorial alternative for specialized terms displaced by frequency.
+    let editorial = top[2]!;
+    for (const choice of ranked.slice(3)) {
+      if (choice.editorialScore > editorial.editorialScore ||
+          choice.editorialScore === editorial.editorialScore && choice.prediction.word < editorial.prediction.word) {
+        editorial = choice;
+      }
+    }
+    top[2] = editorial;
+  }
+  return top.map(item => item.prediction);
 }
 
 /** Conservative single-choice API; manual alternatives use predictWords' stable top-three order. */

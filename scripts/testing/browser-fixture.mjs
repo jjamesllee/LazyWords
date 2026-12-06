@@ -349,6 +349,18 @@ async function verifyLifecycle(browser, worker) {
       assert.equal(await tabs[0].evaluate(inputValue), 'te');
     }
   }
+  await typePrefix(tabs[0], 'ter');
+  await waitFor(() => tabs[0].evaluate(overlay), 'frequency-ranked three-letter completion');
+  await press(tabs[0], 'Tab', 'Tab', 9);
+  assert.equal(await tabs[0].evaluate(inputValue), 'term');
+  await press(tabs[0], 'z', 'KeyZ', 90, undefined, 2);
+  await typePrefix(tabs[0], 'ter');
+  await waitFor(() => tabs[0].evaluate(overlay), 'three-letter editorial alternative');
+  await press(tabs[0], '[', 'BracketLeft', 219, undefined, 1);
+  await press(tabs[0], 'Tab', 'Tab', 9);
+  assert.equal(await tabs[0].evaluate(inputValue), 'terminal');
+  await press(tabs[0], 'z', 'KeyZ', 90, undefined, 2);
+  assert.equal(await tabs[0].evaluate(inputValue), 'ter');
   await typePrefix(tabs[0], '');
   await tabs[0].send('Input.insertText', { text: 'I don’t know but I ate an ' });
   await typeText(tabs[0], 'app');

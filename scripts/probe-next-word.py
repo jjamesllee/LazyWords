@@ -8,6 +8,26 @@ import sys
 from importlib import import_module
 
 base = import_module("build-next-word")
+CLASSES = {
+    word: group
+    for group, words in (
+        ("<third-person>", ("he", "she", "it")),
+        ("<plural-person>", ("we", "they")),
+        ("<possessive>", ("my", "your", "his", "her", "its", "our", "their")),
+        ("<singular-demonstrative>", ("this", "that")),
+        ("<plural-demonstrative>", ("these", "those")),
+    )
+    for word in words
+}
+
+
+def word_classes(context):
+    return tuple(CLASSES.get(word, word) for word in context)
+
+
+class ClassBackoff(dict):
+    def get(self, key, default=None):
+        return super().get(word_classes(key), default)
 
 
 def pack(rows, limit, min_count, concentrated=False):
@@ -44,6 +64,7 @@ def main(archive):
     adjacent = [defaultdict(Counter) for _ in range(5)]
     skipped = defaultdict(Counter)
     initial = [defaultdict(Counter), defaultdict(Counter)]
+    class_counts = defaultdict(Counter)
     holdouts = {0: [], 1: [], 2: []}
     for split, words in base.examples(archive):
         for position, word in enumerate(words[1:], 1):
@@ -58,6 +79,11 @@ def main(archive):
                 skipped[context[-3], context[-1]][word] += 1
             if position <= 2:
                 initial[position - 1][("", *context)][word] += 1
+            if position >= 2:
+                observed = context[-2:]
+                generalized = word_classes(observed)
+                if observed != generalized:
+                    class_counts[generalized][word] += 1
     unigram = (counts.total(), sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:16])
     models = {}
     for name, limits, floor, concentrated in (
@@ -79,6 +105,8 @@ def main(archive):
         (tuple(range(-length, 0)), pack(table, limit, 2), prior)
         for length, table, limit, prior in zip((2, 3), initial, (1200, 2800), (18, 10))
     ]]
+    class_rows = ClassBackoff(pack(class_counts, 6500, 3))
+    models["classBackoff"] = [*models["sentenceInitial"][:1], ((-2, -1), class_rows, 30), *models["sentenceInitial"][1:]]
     calibration = {name: evaluate(unigram, holdouts[0], model) for name, model in models.items()}
     selected = max(calibration, key=lambda name: (calibration[name]["top1"], calibration[name]["top3"]))
     report = {

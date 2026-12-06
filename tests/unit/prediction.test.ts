@@ -42,6 +42,9 @@ describe('local prefix prediction', () => {
     expect(predictWords('co', { ...early, context: ['natural'] })[0]?.word).toBe('convection');
     expect(predictWords('te', { ...early, customWords: [{ word: 'testword', protected: false }] })[0]?.word).toBe('testword');
   });
+  it('keeps a distinct editorial alternative on an otherwise frequency-ranked three-letter prefix', () => {
+    expect(predictWords('ter').map(item => item.word)).toEqual(['term', 'terms', 'terminal']);
+  });
   it('supports unicode letters without altering the prefix', () => {
     const index = new PrefixIndex([{ word: 'café', weight: 100 }]);
     expect(predictWord('caf', {}, index)).toMatchObject({ word: 'café', suffix: 'é' });

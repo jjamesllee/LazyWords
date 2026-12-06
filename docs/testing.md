@@ -365,3 +365,11 @@ Website autocomplete now blends measured word frequency with editorial priority 
 | 2 letters | 22 / 55 → 52 / 78 | 37 / 90 → 84 / 147 | 35 / 58 → 47 / 70 |
 
 Run `node scripts/probe-prefix-rank.mjs` to reproduce the comparison with the archived v0.10.38 ranker and current implementation. Short-prefix warm p95 was 0.86 ms at one letter and 0.48 ms at two in the Node corpus workload. Chrome and Opera GX passed live cycling from `te` to `team`, acceptance, and native Undo in an authorized installed fixture. All 257 automated checks passed.
+
+### Default three-letter autocomplete ranking, 2026-12-06, v0.10.41
+
+The default threshold now gives two choices using the contextual frequency blend and reserves a distinct third choice for editorial evidence. Complete words and matching personal vocabulary preserve their established ordering. The three-letter benchmark improved everyday first choices from 73 to 96 and top-three matches from 133 to 139 out of 250. Literary first choices improved from 128 to 163 and top-three matches from 209 to 219 out of 300. Technical first choices improved from 69 to 76 out of 180, with 109 top-three matches in both builds. All 258 automated checks passed.
+
+The whole-word research probe also tried sharing continuation evidence across small groups of pronouns, possessives, and demonstratives. Compared with clause-start ranking in the retrained probe, it changed first-choice hits by +5 and −1 across the two held-out partitions. This signal stays out of the installed predictor.
+
+The progressive completion benchmark gives the model each consecutive prefix from three letters through the last incomplete prefix. On the 500 everyday examples, 415 reached the first choice and 471 reached the top three at some point before the word was finished. This metric assumes the user accepts once the matching choice appears and does not estimate actual user keystroke savings. Both isolated browsers passed default and editorial alternative acceptance and Undo, plus Writebox Text and Visual completion. The installed fixture p95 was 84.3 ms in Chrome and 71.2 ms in Opera GX.
