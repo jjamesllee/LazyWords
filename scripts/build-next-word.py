@@ -15,6 +15,8 @@ from nasa_lessons import PAGES, TRAINING, lesson
 ROOT = Path(__file__).resolve().parents[1]
 TOKEN = re.compile(r"[a-z]+(?:'[a-z]+)*")
 MAX_CANDIDATES = 8
+DEFAULT_PRIORS = (48, 20, 10)
+PRACTICE_PRIORS = (16, 6, 3)
 
 
 def tokens(text):
@@ -96,17 +98,17 @@ def nearest_contexts(rows):
     return result
 
 
-def rank(model, context, order=3, neighbors=None, domain=None):
+def rank(model, context, order=3, neighbors=None, domain=None, priors=DEFAULT_PRIORS):
     scores = distribution(model["unigrams"])
     previous = context[-1]
     if neighbors and previous in neighbors:
         scores = interpolate(scores, neighbors[previous], 120)
     if order >= 2:
-        scores = interpolate(scores, model["bigrams"].get(previous), 48)
+        scores = interpolate(scores, model["bigrams"].get(previous), priors[0])
     if order >= 3 and len(context) >= 2:
-        scores = interpolate(scores, model["trigrams"].get(" ".join(context[-2:])), 20)
+        scores = interpolate(scores, model["trigrams"].get(" ".join(context[-2:])), priors[1])
     if order >= 4 and len(context) >= 3:
-        scores = interpolate(scores, model["fourgrams"].get(" ".join(context[-3:])), 10)
+        scores = interpolate(scores, model["fourgrams"].get(" ".join(context[-3:])), priors[2])
     if domain:
         scores = interpolate(scores, domain[0].get(previous), 24)
         if len(context) >= 2:
@@ -114,11 +116,11 @@ def rank(model, context, order=3, neighbors=None, domain=None):
     return sorted(scores.items(), key=lambda item: (-item[1], item[0]))[:3]
 
 
-def evaluate(model, sample, order=3, neighbors=None, gated=False, domain=None):
+def evaluate(model, sample, order=3, neighbors=None, gated=False, domain=None, priors=DEFAULT_PRIORS):
     top_one = top_three = offered = correct_offers = 0
     started = perf_counter()
     for context, expected in sample:
-        guesses = rank(model, context, order, neighbors, domain)
+        guesses = rank(model, context, order, neighbors, domain, priors)
         correct = guesses[0][0] == expected
         top_one += correct
         top_three += any(word == expected for word, _ in guesses)
@@ -213,16 +215,16 @@ def neural_probe(training, calibration, test):
     }
 
 
-def qualified_contexts(model, calibration, order, table):
+def qualified_contexts(model, calibration, order, table, priors=DEFAULT_PRIORS):
     support, hits = Counter(), Counter()
     for context, expected in calibration:
         context_key = " ".join(context[-(order - 1):])
         if context_key in table:
             support[context_key] += 1
-            hits[context_key] += rank(model, context, order)[0][0] == expected
+            hits[context_key] += rank(model, context, order, priors=priors)[0][0] == expected
     # Pool small samples toward an even prior. Only keep exact contexts with repeated evidence.
     return {
-        context: rank(model, context.split(" "), order)[0][0]
+        context: rank(model, context.split(" "), order, priors=priors)[0][0]
         for context, total in sorted(support.items())
         if total >= 8 and (hits[context] + 1) / (total + 2) >= 0.80
     }
@@ -256,7 +258,7 @@ def technical_probe(model):
     }
 
 
-def main(archive, probe_neural=False, probe_technical=False):
+def main(archive, probe_neural=False, probe_technical=False, probe_weights=False):
     unigram = Counter()
     bigram, trigram = defaultdict(Counter), defaultdict(Counter)
     fourgram = defaultdict(Counter)
@@ -307,10 +309,35 @@ def main(archive, probe_neural=False, probe_technical=False):
     report["technicalFourgram"] = evaluate(extended, technical, 4, gated=True)
     if probe_technical:
         report.update(technical_probe(model))
+    practice = {
+        "version": 3,
+        "priors": PRACTICE_PRIORS,
+        "unigrams": model["unigrams"],
+        "bigrams": compact(bigram, 2400, 2),
+        "trigrams": compact(trigram, 12000, 2),
+        "fourgrams": compact(fourgram, 12000, 2),
+    }
+    practice["qualified"] = {
+        **qualified_contexts(practice, calibration, 3, practice["trigrams"], PRACTICE_PRIORS),
+        **qualified_contexts(practice, calibration, 4, practice["fourgrams"], PRACTICE_PRIORS),
+    }
+    report["practiceCalibration"] = evaluate(practice, calibration, 4, gated=True, priors=PRACTICE_PRIORS)
+    report["practiceTest"] = evaluate(practice, test, 4, gated=True, priors=PRACTICE_PRIORS)
+    report["practiceTechnical"] = evaluate(practice, technical, 4, gated=True, priors=PRACTICE_PRIORS)
+    if probe_weights:
+        options = [(48, 20, 10), (96, 40, 20), (24, 10, 5), (16, 6, 3), (8, 6, 4)]
+        calibration_results = [(priors, evaluate(extended, calibration, 4, priors=priors)) for priors in options]
+        selected, _ = max(calibration_results, key=lambda item: (item[1]["top1"], item[1]["top3"]))
+        report["weightCalibration"] = calibration_results
+        report["selectedWeights"] = selected
+        report["everydaySelectedWeights"] = evaluate(extended, test, 4, priors=selected)
+        report["technicalSelectedWeights"] = evaluate(extended, technical, 4, priors=selected)
     print(json.dumps(report, indent=2))
+    if probe_weights:
+        return
     output = ROOT / "src/prediction/next-word-model.json"
-    output.write_text(json.dumps(extended, separators=(",", ":")) + "\n", encoding="utf8")
+    output.write_text(json.dumps(practice, separators=(",", ":")) + "\n", encoding="utf8")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), "--neural" in sys.argv[2:], "--technical" in sys.argv[2:])
+    main(Path(sys.argv[1]), "--neural" in sys.argv[2:], "--technical" in sys.argv[2:], "--weights" in sys.argv[2:])

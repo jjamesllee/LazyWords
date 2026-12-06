@@ -320,3 +320,15 @@ The isolated --docs-auto-reload fixture confirms a new document time origin befo
 ### Native site permission, 2026-12-06, v0.10.34
 
 The Windows --native-consent mode tested the unmodified manifest in isolated Chrome for Testing 158.0.8127.88 and Opera GX 140.0.6074.73. The actual permission prompt opened with zero current grants. The private desktop driver accepted only the exact LazyWords prompt for lazywords.test. The browser granted exactly one origin. Completion and native Undo then worked in the already-open tab. The Websites Disable control removed the actual browser grant and script registration, and suggestions stopped. The test treats automatic browser-toolbar requests separately.
+
+### Broader whole-word practice model, 2026-12-06, v0.10.36
+
+The updated model keeps more observed continuations and places more weight on exact recent context. The interpolation settings were selected on the calibration split. On 45,822 separate everyday positions, the new model found 6,440 first choices (14.1%) and 10,205 top-three matches (22.3%). The high-confidence gate still offered 40 guesses and got 31 right. On the 180 technical diagnostic cases, the model still got three first choices and five top-three matches, with zero high-confidence offers.
+
+The 824 KB source asset stays in the lazy Predictions panel. The website content script continues using its existing typed-prefix ranker. Chrome and Opera GX both passed offline next-word practice and session-only learning. Run `python -B scripts/build-next-word.py corpus/sources/tatoeba-cc0.tar.bz2 --weights` to compare the calibration weights and recheck accuracy without replacing the shipped asset.
+
+The installed v0.10.36 two-tab fixture passed in both browsers, including permission lifecycle, pause and resume, wrapped and formatted editing, shadow inputs, and sensitive-field exclusions. Offline completion produced no HTTP activity from the observed tab and worker. Across 35 timing samples per browser, suggestion p95 was 71.7 ms in Chrome and 71.1 ms in Opera GX on the isolated runner. Foreground-session measurements remain open.
+
+Both browsers also repeated the signed-out Tab 6 reload check with this build. Docs reset its accessibility settings in each browser. Re-enabling them restored automatic suggestions, exact insertion, preservation of following text, and native Undo.
+
+All 251 automated checks passed. The npm advisory audit reported zero vulnerabilities. The development ZIP contained the same 22 files and bytes as the build output, passed CRC checks, and returned the same SHA-256 after repackaging.

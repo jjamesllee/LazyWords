@@ -3,6 +3,7 @@ import asset from './next-word-model.json';
 type Row = readonly [number, readonly (readonly [string, number])[]];
 type Model = {
   version: number;
+  priors: readonly [number, number, number];
   unigrams: Row;
   bigrams: Record<string, Row>;
   trigrams: Record<string, Row>;
@@ -29,9 +30,10 @@ export function rankNextWords(previous: readonly string[]): NextWord[] {
   if (!previous.length || previous.length > 3 || previous.some(word => word.length > 32 || !token.test(word))) return [];
   const [total, candidates] = model.unigrams;
   const scores = new Map(candidates.map(([word, count]) => [word, count / total]));
-  interpolate(scores, rowAt(model.bigrams, previous.at(-1)!), 48);
-  if (previous.length >= 2) interpolate(scores, rowAt(model.trigrams, previous.slice(-2).join(' ')), 20);
-  if (previous.length === 3) interpolate(scores, rowAt(model.fourgrams, previous.join(' ')), 10);
+  const [bigramPrior, trigramPrior, fourgramPrior] = model.priors;
+  interpolate(scores, rowAt(model.bigrams, previous.at(-1)!), bigramPrior);
+  if (previous.length >= 2) interpolate(scores, rowAt(model.trigrams, previous.slice(-2).join(' ')), trigramPrior);
+  if (previous.length === 3) interpolate(scores, rowAt(model.fourgrams, previous.join(' ')), fourgramPrior);
   return [...scores].sort(([left, a], [right, b]) => b - a || (left < right ? -1 : left > right ? 1 : 0))
     .slice(0, 3).map(([word, score]) => ({ word, score }));
 }

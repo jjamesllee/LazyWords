@@ -1,6 +1,6 @@
 # Browser and editor compatibility
 
-Status 2026-12-06, v0.10.34. The development extension was tested in disposable Edge, Opera GX and Chrome for Testing profiles. Test-only grants are distinct from the standard browser consent flow.
+Status 2026-12-06, v0.10.36. The development extension was tested in disposable Edge, Opera GX and Chrome for Testing profiles. Test-only grants are distinct from the standard browser consent flow. Fresh Chrome and Opera GX runs passed Writebox Text and Visual, WordCounter, the public rich-text sandbox, and same-origin iframe completion and Undo before the Settings-only model update.
 
 | Target | Status |
 |---|---|
@@ -29,3 +29,9 @@ Phase audit: [2026-11-24 report](phase-audit-2026-11-24.md). See the [latest tes
 | Google Docs editing | Validate a local editor contract, then pass the dedicated Google Docs gate in a disposable document. Verify caret placement, formatted text, typing during layout changes, acceptance, undo, and consent changes. |
 | Other authorized writing sites | Exercise representative plain-text and rich-text editors in the installed target browsers. Check site consent, already-open and new pages, pause and revocation, independent feature settings, and the authorized-site privacy exclusions. |
 | Packaging | Build and unpack the audited archive. Verify notices, manifest permissions and icon assets. Complete the actual browser consent and compatibility matrix before tagging a production version. |
+
+## Store submission handoff
+
+The development ZIP is the candidate for installation testing. Finish signed-in Google Docs reload checks and the remaining foreground performance and layout checks before tagging a production ZIP. The store listing should describe supported standard fields and the Google Docs preview with its accessibility setup. Keep the site compatibility table available to testers.
+
+For submission, publish the privacy notice at a public URL and record permission purposes. Storage keeps settings and optional local learning. Active tab identifies the current site in the popup. Scripting runs the local editor integration on approved sites. Optional tabs access supports automatic permission requests, and optional host access is requested per site. Production tagging and store submission require the completed release gates.
