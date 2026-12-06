@@ -316,3 +316,7 @@ A failing Opera GX WordCounter run showed a controller restart after the interio
 ### Google Docs recovery after reload, 2026-12-05, v0.10.33
 
 The isolated --docs-auto-reload fixture confirms a new document time origin before inspecting the extension controller, so reused DevTools context IDs do not block the check. Chrome for Testing 158.0.8127.88 and Opera GX 140.0.6074.73 both reloaded Tab 6 and lost the signed-out Docs accessibility settings. After explicitly re-enabling them in Tools, both passed automatic suggestions, exact suffix insertion, preservation of right-hand text, mid-word suppression and native Undo. Scratch edits were undone. Signed-in settings persistence remains unverified.
+
+### Native site permission, 2026-12-06, v0.10.34
+
+The Windows --native-consent mode tested the unmodified manifest in isolated Chrome for Testing 158.0.8127.88 and Opera GX 140.0.6074.73. The actual permission prompt opened with zero current grants. The private desktop driver accepted only the exact LazyWords prompt for lazywords.test. The browser granted exactly one origin. Completion and native Undo then worked in the already-open tab. The Websites Disable control removed the actual browser grant and script registration, and suggestions stopped. The test treats automatic browser-toolbar requests separately.

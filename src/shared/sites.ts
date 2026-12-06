@@ -1,5 +1,5 @@
 export const RECOMMENDED_SITES = [
-  'https://docs.google.com', 'https://www.instagram.com', 'https://mail.google.com',
+  'https://docs.google.com', 'https://mail.google.com',
   'https://outlook.office.com', 'https://chatgpt.com', 'https://www.notion.so',
 ] as const;
 

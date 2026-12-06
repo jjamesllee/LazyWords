@@ -159,7 +159,7 @@ function setStorage(worker, values) {
   return worker.evaluate('chrome.storage.local.set(' + JSON.stringify(values) + ')');
 }
 
-async function startBrowser(executable, work, port, pregrant, report, tabMetadata = false) {
+async function startBrowser(executable, work, port, pregrant, report, tabMetadata = false, nativeConsent = false) {
   const extension = resolve(work, 'extension');
   const profile = resolve(work, 'profile');
   await cp(resolve('dist'), extension, { recursive: true });
@@ -173,7 +173,10 @@ async function startBrowser(executable, work, port, pregrant, report, tabMetadat
   }
   if (pregrant || tabMetadata) await writeFile(path, JSON.stringify(manifest));
   const launcher = fileURLToPath(new URL('./private-desktop.py', import.meta.url));
-  const child = spawn('python', [launcher, String(process.pid), executable, '--headless=new',
+  const browserMode = nativeConsent
+    ? ['--native-consent-fixture', work, '--disable-gpu', '--force-renderer-accessibility']
+    : ['--headless=new'];
+  const child = spawn('python', [launcher, String(process.pid), executable, ...browserMode,
     '--disable-background-networking', '--no-first-run', '--no-default-browser-check', '--no-proxy-server',
     '--disable-background-timer-throttling', '--host-resolver-rules=MAP lazywords.test 127.0.0.1:' + port,
     '--remote-debugging-port=0', '--user-data-dir=' + profile, '--load-extension=' + extension],
@@ -198,7 +201,7 @@ async function startBrowser(executable, work, port, pregrant, report, tabMetadat
       }
     }, 'LazyWords service worker');
     assert.equal(await worker.evaluate('chrome.runtime.getManifest().version'), manifest.version);
-    await report(browser, worker, info.product);
+    await report(browser, worker, info.product, work);
   } finally {
     if (browser) {
       await browser.send('Browser.close').catch(() => {});
@@ -209,6 +212,69 @@ async function startBrowser(executable, work, port, pregrant, report, tabMetadat
       if (child.exitCode === null && child.signalCode === null) child.kill();
     }
   }
+}
+
+async function verifyNativeConsent(browser, worker, version, work) {
+  const permissions = () => worker.evaluate('chrome.permissions.getAll()');
+  const registrations = () => worker.evaluate('chrome.scripting.getRegisteredContentScripts()');
+  const writing = await openTarget(browser, origin + '/fields');
+  await waitFor(() => writing.evaluate('Boolean(document.querySelector("input[type=text]"))'), 'existing writing tab');
+  await writing.send('Page.bringToFront');
+  await typePrefix(writing);
+  assert.deepEqual((await permissions()).origins ?? [], []);
+  assert.equal(await writing.evaluate(overlay), false);
+  console.log('Native consent fixture verified no access before requesting.');
+
+  const options = await openTarget(browser, await worker.evaluate('chrome.runtime.getURL("options.html")'));
+  await options.send('Page.bringToFront');
+  await waitFor(() => options.evaluate('Boolean(document.getElementById("settings-tab-websites"))'), 'Websites tab');
+  await options.evaluate('document.getElementById("settings-tab-websites").click()');
+  await waitFor(() => options.evaluate('Boolean(document.getElementById("custom-site"))'), 'site field');
+  await options.evaluate('document.getElementById("custom-site").focus()');
+  await options.send('Input.insertText', { text: origin });
+  const point = await options.evaluate(`(() => {
+      const button = document.getElementById('custom-site').form.querySelector('button');
+      button.scrollIntoView({ block: 'center' });
+      const box = button.getBoundingClientRect();
+    return {x: box.left + box.width / 2, y: box.top + box.height / 2};
+  })()`);
+  await options.send('Input.dispatchMouseEvent', { ...point, type: 'mousePressed', button: 'left', clickCount: 1 });
+  await options.send('Input.dispatchMouseEvent', { ...point, type: 'mouseReleased', button: 'left', clickCount: 1 });
+  await waitFor(async () => {
+    const result = await readFile(resolve(work, 'native-consent-result'), 'utf8').catch(() => '');
+    if (result.trim()) throw new Error(result.trim());
+    return (await readFile(resolve(work, 'native-consent-ready'), 'utf8').catch(() => '')).trim() === 'lazywords.test';
+  }, 'native exact-origin permission prompt', 12000).catch(async error => {
+    console.error(await readFile(resolve(work, 'native-consent-observed'), 'utf8').catch(() => 'No native controls observed.'));
+    throw error;
+  });
+  assert.deepEqual((await permissions()).origins ?? [], []);
+  assert.deepEqual(await registrations(), []);
+  console.log('Native consent prompt matched the exact test origin.');
+  await writeFile(resolve(work, 'native-consent-approve'), 'approve\n', { flag: 'wx' });
+  await waitFor(async () => (await permissions()).origins?.includes(origin + '/*'), 'exact browser grant');
+  assert.deepEqual((await permissions()).origins, [origin + '/*']);
+  console.log('The browser granted the exact test origin.');
+  await waitFor(async () => (await registrations()).some(script => script.matches.length === 1 && script.matches[0] === origin + '/*'), 'authorized content registration');
+
+  await writing.send('Page.bringToFront');
+  await typePrefix(writing);
+  await waitFor(() => writing.evaluate(overlay), 'suggestion in previously open tab after native approval');
+  await press(writing, 'Tab', 'Tab', 9);
+  assert.equal(await writing.evaluate(inputValue), 'thermodynamics');
+  await press(writing, 'z', 'KeyZ', 90, undefined, 2);
+  assert.equal(await writing.evaluate(inputValue), 'therm');
+
+  await options.send('Page.bringToFront');
+  const disable = `[...document.querySelectorAll('.site')].find(row => row.querySelector('strong')?.textContent === ${JSON.stringify(origin)})?.querySelector('button')`;
+  await waitFor(() => options.evaluate(`(${disable})?.textContent === 'Disable'`), 'Disable for the granted origin');
+  await options.evaluate(`(${disable}).click()`);
+  await waitFor(async () => !(await permissions()).origins?.length && !(await registrations()).length, 'browser revocation and unregistration');
+  await writing.send('Page.bringToFront');
+  await typePrefix(writing);
+  await delay(250);
+  assert.equal(await writing.evaluate(overlay), false);
+  console.log(version + ' passed native exact-origin approval, open-tab completion and Undo, and revocation.');
 }
 
 async function verifyLifecycle(browser, worker) {
@@ -672,6 +738,7 @@ const liveWordCounter = process.argv[3] === '--wordcounter';
 const liveRichText = process.argv[3] === '--rich-sandbox';
 const liveWritebox = process.argv[3] === '--writebox';
 const nextWordPreview = process.argv[3] === '--next-word';
+const nativeConsent = process.argv[3] === '--native-consent';
 const accessRequest = process.argv[3] === '--access-request';
 const frameEditors = ['--plain-frames', '--same-origin-frames'].includes(process.argv[3]);
 const docsScreenReader = process.argv[3] === '--docs-screen-reader';
@@ -682,7 +749,7 @@ const docsPunctuation = process.argv[3] === '--docs-punctuation';
 const docsAuto = process.argv[3] === '--docs-auto' || docsAutoReload || docsPunctuation;
 const docsAdapter = process.argv[3] === '--docs-adapter' || docsContinuous || docsAuto;
 const docsProbe = process.argv[3] === '--docs-probe' || docsScreenReader || docsInsertion || docsAdapter;
-if (process.argv[3] && !liveWordCounter && !liveRichText && !liveWritebox && !nextWordPreview && !docsProbe && !accessRequest && !frameEditors) throw new Error('Unknown browser fixture mode.');
+if (process.argv[3] && !liveWordCounter && !liveRichText && !liveWritebox && !nextWordPreview && !nativeConsent && !docsProbe && !accessRequest && !frameEditors) throw new Error('Unknown browser fixture mode.');
 if (process.platform !== 'win32' || !executable) {
   throw new Error('Pass the path to a Chromium test browser executable on Windows.');
 }
@@ -703,7 +770,8 @@ try {
   const wordCounter = 'https://wordcounter.net';
   const richSandbox = 'https://edg2s.github.io';
   const writebox = 'https://write-box.appspot.com';
-  const cases = nextWordPreview ? [['next-word', null, async (browser, worker, version) => {
+  const cases = nativeConsent ? [['native-consent', null, verifyNativeConsent]]
+    : nextWordPreview ? [['next-word', null, async (browser, worker, version) => {
     await verifySettingsTab(browser, worker);
     console.log(version + ' passed offline next-word practice and session-only learning.');
   }]] : liveWritebox ? [['writebox', writebox, async (browser, worker, version) => {
@@ -1290,7 +1358,7 @@ try {
   ];
   const failures = [];
   for (const [name, pregrant, report] of cases) {
-    try { await startBrowser(resolve(executable), resolve(work, name), port, pregrant, report, accessRequest); }
+    try { await startBrowser(resolve(executable), resolve(work, name), port, pregrant, report, accessRequest, nativeConsent); }
     catch (error) { failures.push(error); }
   }
   if (failures.length) throw new AggregateError(failures, 'One or more private browser fixtures failed.');

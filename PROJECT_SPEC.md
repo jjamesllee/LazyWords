@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Product | LazyWords (formerly IntelliType in the initial outline) |
-| Document revision | 0.93 |
-| Last updated | 2026-12-05 |
-| Status | v0.10.33 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Instagram, Google Docs and additional live editor acceptance remain production release gates. |
+| Document revision | 0.94 |
+| Last updated | 2026-12-06 |
+| Status | v0.10.34 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Google Docs and representative live editor acceptance remain production release gates. |
 | Target | Chrome and Opera/Opera GX desktop, Manifest V3 |
 | Source | Original user-provided extension outline |
 
@@ -67,7 +67,7 @@ Priority levels: **P0** = release-critical; **P1** = high priority; **P2** = lat
 - F-18 (technical expansion deferred until after Phase 11): Target approximately 150,000 distinct general-English word forms, including Canadian spellings/useful inflections, plus approximately 50,000 distinct engineering/technical words and terms in one always-available vocabulary. Aim for roughly 200,000 usable entries; report normalized category, per-pack, overlap and combined unique counts without double-counting. Report single-word, hyphenated and multiword coverage separately; multiword insertion remains future scope. Do not pad counts or silently lower targets when licensed quality coverage is unavailable.
 - F-18a: Every shipped vocabulary category is available whenever autocomplete is active. Retain categories as source metadata only. Existing saved category choices have no effect.
 - F-19 (queued Phase 6A): Use licensed attributable sources, a reproducible corpus build and compact offline lookup with lazy loading, bounded caches and a justified multi-tab memory strategy. Evaluate compact TypeScript structures and Rust/WASM using measurements; prefer Rust/WASM when benefits justify migration. Preserve Phase 6 behavior, privacy and editor gates. Use [the saved Phase 6A prompt](docs/phase-6a-dictionary-expansion.md) when the postponed technical expansion resumes after Phase 11.
-- F-20 (P0 production release): After a user authorizes a website, autocomplete must work in its ordinary writing editors. Verify Instagram comments, captions and DMs, Google Docs document editing, and representative additional sites in installed Chrome and Opera GX. Verify suggestions, acceptance and native undo, with formatting preserved where applicable. Existing sensitive-field and private-browsing exclusions still apply. Instagram DM suggestions are required even when learning is excluded. Permission alone does not satisfy this gate. Use the metadata-only [Instagram triage protocol](docs/compatibility.md#instagram-triage) to isolate editor failures without capturing draft text. Record any unverified editor or exception explicitly before release.
+- F-20 (P0 production release): After a user authorizes a website, autocomplete must work in its ordinary writing editors. Verify Google Docs document editing and representative additional sites in installed Chrome and Opera GX. Verify suggestions, acceptance and native undo, with formatting preserved where applicable. Existing sensitive-field and private-browsing exclusions still apply. Permission alone does not satisfy this gate. Record any unverified editor or exception explicitly before release.
 
 ## 3. Website authorization and compatibility
 
@@ -374,7 +374,7 @@ Use Vitest for deterministic engines, storage, settings, permission state, confi
 | T21 | Offline network inspection | No typed content transmitted; predictions still work |
 | T22 | Data/reset/security review | No raw history; deletion, minimal permissions, safe message handling |
 | T23 | Performance benchmark | Section 11 targets measured and exceptions documented |
-| T24 | Authorized-site autocomplete | In installed target browsers, authorize Instagram, Google Docs and representative additional writing sites. Verify suggestions, acceptance and native undo in the actual editors. |
+| T24 | Authorized-site autocomplete | In installed target browsers, authorize Google Docs and representative additional writing sites. Verify suggestions, acceptance and native undo in the actual editors. |
 
 Record date, version/commit, browser version, environment, expected/actual result, outcome, known limitations, and a reproducible test or manual procedure. Track failures separately from planned tests. Add regression tests for every material bug where feasible.
 
@@ -438,6 +438,7 @@ When publishing is authorized, archive the preceding verified build in a separat
 
 | Revision | Date | Summary |
 |---|---|---|
+| 0.94 | 2026-12-06 | User removed Instagram-specific planning and release acceptance. Verified real exact-origin approval, open-tab completion, Undo and revocation in Chrome and Opera GX. |
 | 0.93 | 2026-12-05 | Verified Docs automatic completion and Undo after same-tab reload and manual accessibility recovery in Chrome and Opera GX. Both signed-out profiles lost the Docs settings. |
 | 0.92 | 2026-12-04 | Preserved pending completions through the initial pageshow while retaining cached page restoration. Five fresh live Opera GX WordCounter runs passed. |
 | 0.91 | 2026-12-04 | Reproduced intermittent live WordCounter suggestion loss in Opera GX 140. Added an interior caret assertion to distinguish missing suggestions from caret movement. |

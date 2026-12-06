@@ -1,6 +1,6 @@
 # LazyWords
 
-Offline word completion for Chrome and Opera GX. The current development build includes 157,471 distinct word forms. Production release requires live editor checks for Instagram, Google Docs, and other authorized writing sites. See the [compatibility matrix](docs/compatibility.md) and [project specification](PROJECT_SPEC.md).
+Offline word completion for Chrome and Opera GX. The current development build includes 157,471 distinct word forms. Production release requires live editor checks for Google Docs and representative authorized writing sites. See the [compatibility matrix](docs/compatibility.md) and [project specification](PROJECT_SPEC.md).
 
 ## Try the development build
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LazyWords",
-  "version": "0.10.33",
+  "version": "0.10.34",
   "description": "Private, local predictive typing. Development preview.",
   "permissions": [
     "storage",

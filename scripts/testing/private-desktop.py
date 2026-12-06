@@ -53,7 +53,7 @@ def require(result):
     return result
 
 
-def run(parent_pid, executable, arguments):
+def run(parent_pid, executable, arguments, consent_directory=None):
     kernel = c.WinDLL("kernel32", use_last_error=True)
     user = c.WinDLL("user32", use_last_error=True)
     pointer = c.c_void_p
@@ -98,6 +98,9 @@ def run(parent_pid, executable, arguments):
         attached = True
         if resume(process.thread) == infinite:
             raise c.WinError(c.get_last_error())
+        if consent_directory:
+            start_consent_driver(consent_directory, process.pid, startup, job, create_process,
+                                 assign_job, resume, stop, close)
         result = wait(2, (w.HANDLE * 2)(process.process, parent), False, infinite)
         if result == 0:
             code = w.DWORD()
@@ -116,7 +119,34 @@ def run(parent_pid, executable, arguments):
             close_desktop(desktop)
 
 
+def start_consent_driver(directory, browser_pid, startup, job, create_process, assign_job, resume, stop, close):
+    """The optional consent driver shares the fixture desktop and kill-on-close job."""
+    driver = Path(__file__).with_name("native-consent.ps1")
+    powershell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    arguments = [str(powershell), "-NoProfile", "-File", str(driver), "-BrowserProcessId", str(browser_pid),
+                 "-FixtureDirectory", str(Path(directory).resolve(strict=True))]
+    command = c.create_unicode_buffer(subprocess.list2cmdline(arguments))
+    helper = ProcessInfo()
+    require(create_process(str(powershell), command, None, None, False, 0x00000004, None,
+                           None, c.byref(startup), c.byref(helper)))
+    try:
+        require(assign_job(job, helper.process))
+        if resume(helper.thread) == 0xFFFFFFFF:
+            raise c.WinError(c.get_last_error())
+    except OSError:
+        stop(helper.process, 1)
+        raise
+    finally:
+        close(helper.thread)
+        close(helper.process)
+
+
 if __name__ == "__main__":
     if os.name != "nt" or len(sys.argv) < 4:
         raise SystemExit("Usage: python private-desktop.py PARENT_PID BROWSER_EXE BROWSER_ARGS...")
-    sys.exit(run(int(sys.argv[1]), str(Path(sys.argv[2]).resolve(strict=True)), sys.argv[3:]))
+    arguments = sys.argv[3:]
+    consent_directory = None
+    if arguments[0] == "--native-consent-fixture":
+        consent_directory = arguments[1]
+        arguments = arguments[2:]
+    sys.exit(run(int(sys.argv[1]), str(Path(sys.argv[2]).resolve(strict=True)), arguments, consent_directory))
