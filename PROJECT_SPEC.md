@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Product | LazyWords (formerly IntelliType in the initial outline) |
-| Document revision | 0.105 |
+| Document revision | 0.106 |
 | Last updated | 2026-12-06 |
-| Status | v0.10.45 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Google Docs and representative live editor acceptance remain production release gates. |
+| Status | v0.10.46 development build. Phase 10 compatibility verification is in progress. Development packaging exists. Google Docs and representative live editor acceptance remain production release gates. |
 | Target | Chrome and Opera/Opera GX desktop, Manifest V3 |
 | Source | Original user-provided extension outline |
 
@@ -438,6 +438,7 @@ When publishing is authorized, archive the preceding verified build in a separat
 
 | Revision | Date | Summary |
 |---|---|---|
+| 0.106 | 2026-12-18 | Added a real Google Docs check for flyout placement, bold suffix insertion, and Undo at 125% browser zoom. |
 | 0.105 | 2026-12-18 | Updated the Docs reload fixture to identify the new document by its browser loader and verify the controller directly. Chrome passed the signed-out scratch reload check. |
 | 0.104 | 2026-12-06 | Preserved ordinary ranking context after dates and symbols. Tested larger follower lists and mixed literary training as offline alternatives. |
 | 0.103 | 2026-12-06 | Precomputed exact high-traffic short-prefix expansion lookups. Reduced warm lookup p95 while preserving progressive completion rankings. |

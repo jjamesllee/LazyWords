@@ -818,8 +818,9 @@ const docsContinuous = process.argv[3] === '--docs-continuous';
 const docsAutoReload = process.argv[3] === '--docs-auto-reload';
 const docsPunctuation = process.argv[3] === '--docs-punctuation';
 const docsLayout = process.argv[3] === '--docs-layout';
+const docsZoom = process.argv[3] === '--docs-zoom';
 const docsMixed = process.argv[3] === '--docs-mixed';
-const docsAuto = process.argv[3] === '--docs-auto' || docsAutoReload || docsPunctuation || docsLayout || docsMixed;
+const docsAuto = process.argv[3] === '--docs-auto' || docsAutoReload || docsPunctuation || docsLayout || docsMixed || docsZoom;
 const docsAdapter = process.argv[3] === '--docs-adapter' || docsContinuous || docsAuto;
 const docsProbe = process.argv[3] === '--docs-probe' || docsScreenReader || docsInsertion || docsAdapter;
 if (process.argv[3] && !liveWordCounter && !liveRichText && !liveWritebox && !nextWordPreview && !nativeConsent && !docsProbe && !accessRequest && !frameEditors) throw new Error('Unknown browser fixture mode.');
@@ -958,6 +959,16 @@ try {
     console.log(editor);
     assert.equal(editor.targetState[1], 'true', 'Tab 6 must be the selected document tab.');
     assert.equal(editor.otherTabActive, false);
+    if (docsZoom) {
+      const currentAddress = await tab.evaluate('location.href');
+      const zoom = await worker.evaluate(`(async () => {
+        const matches = (await chrome.tabs.query({})).filter(tab => tab.url === ${JSON.stringify(currentAddress)});
+        if (matches.length !== 1) return null;
+        await chrome.tabs.setZoom(matches[0].id, 1.25);
+        return chrome.tabs.getZoom(matches[0].id);
+      })()`);
+      assert.equal(zoom, 1.25, 'Expected the browser tab to use 125% zoom.');
+    }
     const point = await waitFor(() => tab.evaluate(`(() => {
       for (const canvas of document.querySelectorAll('canvas')) {
         const box = canvas.getBoundingClientRect();
@@ -1128,7 +1139,7 @@ try {
             return actual === ${JSON.stringify(left)}
               && s.anchorNode.substringData(s.anchorOffset, ${right.length}) === ${JSON.stringify(right)};
           })()`);
-          if (docsLayout || docsMixed) {
+          if (docsLayout || docsMixed || docsZoom) {
             const boldState = `document.querySelector('#boldButton, [role=button][aria-label^="Bold"]')?.getAttribute('aria-pressed')`;
             const before = await tab.evaluate(boldState);
             assert.ok(before === 'true' || before === 'false', 'Docs must expose the Bold control.');
@@ -1141,6 +1152,25 @@ try {
             assert.ok(wrapped.selectedTab6 && wrapped.inputFrameFocused && wrapped.caretY > initial.caretY,
               'The scratch word must be on a visually wrapped line.');
             await waitFor(() => tab.evaluate(overlay), 'automatic Docs suggestion for a wrapped bold prefix');
+            if (docsZoom) {
+              const { root } = await tab.send('DOM.getDocument', { depth: 0 });
+              const { nodeId } = await tab.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'html > div[aria-hidden="true"]' });
+              const { node } = await tab.send('DOM.describeNode', { nodeId, depth: 1, pierce: true });
+              const { nodeIds: [shadow] } = await tab.send('DOM.pushNodesByBackendIdsToFrontend', {
+                backendNodeIds: [node.shadowRoots[0].backendNodeId],
+              });
+              const panel = await tab.send('DOM.querySelector', { nodeId: shadow, selector: '.lw-flyout' });
+              const { attributes } = await tab.send('DOM.getAttributes', panel);
+              const style = attributes[attributes.indexOf('style') + 1];
+              const left = Number(/left:\s*([\d.]+)px/.exec(style)?.[1]);
+              const top = Number(/top:\s*([\d.]+)px/.exec(style)?.[1]);
+              const width = Number(/width:\s*([\d.]+)px/.exec(style)?.[1]);
+              const viewportWidth = await tab.evaluate('innerWidth');
+              const expectedLeft = Math.max(8, Math.min(wrapped.caretX, viewportWidth - width - 8));
+              assert.ok(Math.abs(top - (wrapped.caretY + wrapped.caretHeight + 4)) <= 1,
+                'The flyout must appear immediately below the zoomed caret.');
+              assert.ok(Math.abs(left - expectedLeft) <= 1, 'The flyout must align horizontally within the zoomed viewport.');
+            }
             await press(tab, 'Tab', 'Tab', 9);
             await waitFor(() => boundary('thermodynamics', ''), 'exact suffix on a wrapped line');
             for (let index = 0; index < 'odynamics'.length; index++) {
@@ -1150,7 +1180,7 @@ try {
             await press(tab, 'ArrowRight', 'ArrowRight', 39);
             await press(tab, 'z', 'KeyZ', 90, undefined, 2);
             await waitFor(() => boundary('therm', ''), 'native Undo on the wrapped line');
-            console.log(version + ' passed wrapped ' + (docsMixed ? 'mixed-format' : 'bold') + ' Docs completion, bold suffix retention and Undo.');
+            console.log(version + ' passed wrapped ' + (docsMixed ? 'mixed-format' : 'bold') + ' Docs completion, bold suffix retention and Undo' + (docsZoom ? ' at 125% browser zoom.' : '.'));
           } else {
             await typeText(tab, ' therm');
             await waitFor(() => tab.evaluate(overlay), 'automatic Docs suggestion at the end of a draft');

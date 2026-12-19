@@ -399,3 +399,9 @@ Autocomplete keeps ordinary words after a date, identifier, or symbol earlier in
 - `python -B scripts/probe-mixed-next-word.py corpus/sources/gutenberg corpus/sources/tatoeba-cc0.tar.bz2` compares a separate literary overlay. At 12.5% blend, the 92 KB variant increased held-out first choices from 2,934 to 2,981 out of 30,000 written positions and from 6,941 to 6,965 in conversation. A 50% blend of the larger variant helped literary text but lowered conversational first-choice accuracy. The overlays remain research variants.
 
 Chrome and Opera GX passed contextual autocomplete after a date, acceptance and Undo, along with Writebox Text and Visual, WordCounter, and the public rich-text sandbox. The full automated suite passed 261 checks. The whole-word model regenerated to identical bytes.
+
+### Google Docs reload and zoom, December 18, 2026
+
+Chrome for Testing 158.0.8127.88 and Opera GX 141.0.6089.72 passed the signed-out reload check in the approved scratch tab. After re-enabling Docs accessibility, both completed the intended word, preserved following text and passed native Undo.
+
+The v0.10.46 fixture checked horizontal alignment and placement below the caret at 125% browser zoom. Both browsers passed wrapped bold autocomplete and native Undo. The installed autocomplete suite also passed in both, with isolated fixture p95 of 70.5 ms in Chrome and 70.0 ms in Opera GX. All 261 automated checks passed, and all 23 ZIP entries matched the installed build. Signed-in and foreground checks remain open.

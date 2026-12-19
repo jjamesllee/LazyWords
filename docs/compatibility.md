@@ -1,6 +1,6 @@
 # Browser and editor compatibility
 
-Status 2026-12-06, v0.10.44. The development extension was tested in disposable Edge, Opera GX and Chrome for Testing profiles. Test-only grants are distinct from the standard browser consent flow. Chrome and Opera GX repeated Writebox Text and Visual, WordCounter and public rich-text completion and Undo after the prediction update. Earlier builds passed the same-origin iframe checks.
+Status 2026-12-18, v0.10.46. Chrome for Testing and Opera GX passed the Google Docs scratch reload check and wrapped bold completion at 125% browser zoom. The test used disposable signed-out profiles. The v0.10.44 checks covered Writebox Text and Visual, WordCounter and a public rich-text editor in both browsers.
 
 | Target | Status |
 |---|---|
