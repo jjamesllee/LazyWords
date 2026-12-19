@@ -8,6 +8,8 @@ The v0.10.37 preview also reads prefixes split across adjacent formatting spans 
 
 The v0.10.33 checkpoint verifies automatic typing and Undo after reload in signed-out Chrome and Opera GX once Docs accessibility is re-enabled. The extension preview permission survived reload in the fixture. The signed-out Docs accessibility settings did not.
 
+On December 18, the v0.10.45 reload fixture identified the new document by its browser loader and checked the preview controller directly. Chrome for Testing 158.0.8127.88 and Opera GX 141.0.6089.72 passed automatic suggestions, exact suffix insertion, preservation of following text, and native Undo in the approved Tab 6 after Docs accessibility was re-enabled. Signed-in persistence remains open.
+
 ## Finding and product impact
 
 No permitted, local browser-extension interface has yet been validated that supplies all of the active word prefix, bounded context, pixel caret geometry, safe suffix insertion, preserved formatting and native undo in Google Docs. This does **not** prove such an integration is impossible. It means the current generic adapter must remain disabled on the entire docs.google.com origin, including internal text controls.

@@ -1049,24 +1049,22 @@ try {
       }
       if (docsContinuous || docsAutoReload) {
         const previousContext = tab.isolatedContext(topFrameId);
-        const beforeReload = await tab.evaluate('performance.timeOrigin');
+        const { frameTree: { frame: beforeReload } } = await tab.send('Page.getFrameTree');
         await tab.send('Page.reload');
         await waitFor(async () => {
           const current = await tab.send('Page.getFrameTree').catch(() => null);
-          const frameId = current?.frameTree.frame.id;
-          const contextId = frameId && tab.isolatedContext(frameId);
-          if (!contextId) return false;
-          const afterReload = await tab.evaluate('performance.timeOrigin').catch(() => null);
-          if (afterReload === null || afterReload === beforeReload) return false;
-          return tab.evaluate('typeof globalThis.__lazywordsStart === "function"', contextId).catch(() => false);
+          const frame = current?.frameTree.frame;
+          if (!frame || frame.loaderId === beforeReload.loaderId) return false;
+          const contextId = tab.isolatedContext(frame.id);
+          return contextId && tab.evaluate('window === top && typeof globalThis.__lazywordsStart === "function"', contextId).catch(() => false);
         }, 'Docs preview on reload', 20000).catch(async error => {
           const [page, registrations, targets] = await Promise.allSettled([
-            tab.evaluate(`({reloaded: performance.timeOrigin !== ${beforeReload}, origin: location.origin, readiness: document.readyState})`),
+            tab.send('Page.getFrameTree'),
             worker.evaluate('chrome.scripting.getRegisteredContentScripts().then(entries => entries.length)'),
             tab.send('Page.getNavigationHistory'),
           ]);
           console.error({
-            page: page.status === 'fulfilled' ? page.value : page.reason.message,
+            reloaded: page.status === 'fulfilled' ? page.value.frameTree.frame.loaderId !== beforeReload.loaderId : null,
             registrationCount: registrations.status === 'fulfilled' ? registrations.value : null,
             navigationEntries: targets.status === 'fulfilled' ? targets.value.entries.length : null,
             previousContext,
